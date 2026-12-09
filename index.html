@@ -3,862 +3,667 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>팡덕이 방송 스케줄</title>
-  <!-- Tailwind CSS -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Pretendard Font -->
-  <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
-  <!-- html2canvas for PNG card export -->
+  <title>팡덕이 방송 스케줄 | Weekly Broadcast Schedule</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet" />
+  <!-- 이미지 저장(PNG 다운로드)용 라이브러리 -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-
-  <script>
-    // Configure custom pastel pink and cream palette for Pangduck's schedule page
-    tailwind.config = {
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['"Pretendard"', '-apple-system', 'BlinkMacSystemFont', 'system-ui', 'sans-serif'],
-          },
-          colors: {
-            pang: {
-              bg: '#FFFDFD',
-              pink: '#FF9EB5',
-              pinkSoft: '#FFF0F4',
-              pinkText: '#E06D8B',
-              chzzk: '#00FFA3',
-              ink: '#2D2A2B',
-              muted: '#8E888A'
-            }
-          }
-        }
-      }
-    };
-  </script>
-
   <style>
+    :root {
+      --bg-dark: #090e0e;
+      --bg-glow: #0d261f;
+      --card-bg: #13181b;
+      --card-border: #232d30;
+      --neon-mint: #1ef29b;
+      --neon-mint-dim: rgba(30, 242, 155, 0.25);
+      --off-red: #e04f5f;
+      --text-white: #ffffff;
+      --text-gray: #9aa5ab;
+      --text-dim: #6c767c;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
     body {
-      background-color: #FFFDFD;
-      color: #2D2A2B;
+      background-color: #050808;
+      color: var(--text-white);
+      font-family: 'Noto Sans KR', sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      padding: 20px;
     }
 
-    .edit-input {
-      background-color: #FFF6F9;
-      border: 1px solid #FFD1DF;
-      border-radius: 8px;
-      transition: all 0.15s ease;
+    /* 상단 컨트롤 바 (이미지 저장 시 제외됨) */
+    .control-bar {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: center;
+      background: #141a1d;
+      padding: 10px 18px;
+      border-radius: 999px;
+      border: 1px solid #263236;
     }
 
-    .edit-input:focus {
-      outline: none;
-      background-color: #FFFFFF;
-      border-color: #FF9EB5;
-      box-shadow: 0 0 0 3px rgba(255, 158, 181, 0.22);
+    .control-bar span {
+      font-size: 13px;
+      color: var(--text-gray);
+      margin-right: 6px;
+    }
+
+    .btn {
+      background: #1f292d;
+      color: #fff;
+      border: 1px solid #324147;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: 'Noto Sans KR', sans-serif;
+      transition: all 0.2s ease;
+    }
+
+    .btn:hover {
+      background: #2b383e;
+    }
+
+    .btn-primary {
+      background: var(--neon-mint);
+      color: #07130e;
+      border-color: var(--neon-mint);
+    }
+
+    .btn-primary:hover {
+      background: #48ffB3;
+      box-shadow: 0 0 14px var(--neon-mint-dim);
+    }
+
+    /* 16:9 메인 스케줄 캔버스 */
+    .canvas-wrapper {
+      width: 100%;
+      max-width: 1280px;
+      aspect-ratio: 16 / 9;
+      position: relative;
+      overflow: hidden;
+      border-radius: 16px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75);
+    }
+
+    #schedule-board {
+      width: 100%;
+      height: 100%;
+      background:
+        radial-gradient(circle at 22% 20%, rgba(20, 75, 58, 0.45) 0%, transparent 45%),
+        radial-gradient(circle at 82% 75%, rgba(16, 62, 48, 0.35) 0%, transparent 50%),
+        linear-gradient(135deg, #0b1111 0%, #070b0b 100%);
+      position: relative;
+      padding: 3.8% 4.8%;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      user-select: none;
+    }
+
+    /* 배경 그리드 패턴 */
+    #schedule-board::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(to right, rgba(30, 242, 155, 0.04) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(30, 242, 155, 0.04) 1px, transparent 1px);
+      background-size: 64px 64px;
+      pointer-events: none;
+    }
+
+    /* 장식용 도트 */
+    .deco-dots {
+      position: absolute;
+      display: flex;
+      gap: 6px;
+      opacity: 0.45;
+      pointer-events: none;
+    }
+    .deco-dots span {
+      width: 4px;
+      height: 4px;
+      background: var(--neon-mint);
+      border-radius: 1px;
+    }
+    .dots-top-right { top: 14%; right: 16%; }
+    .dots-bottom-left { bottom: 4.5%; left: 20%; }
+    .dots-mid-left { top: 53%; left: 3.2%; flex-direction: column; }
+
+    /* 헤더 영역 */
+    .header {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      position: relative;
+      z-index: 2;
+      margin-top: 0.5%;
+    }
+
+    .mascot-box {
+      width: clamp(72px, 8.5vw, 112px);
+      height: clamp(72px, 8.5vw, 112px);
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.5));
+    }
+
+    .mascot-box svg {
+      width: 100%;
+      height: 100%;
+    }
+
+    .title-area {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .main-title {
+      font-size: clamp(28px, 4.3vw, 56px);
+      font-weight: 900;
+      letter-spacing: -0.03em;
+      line-height: 1.1;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .main-title .white {
+      color: var(--text-white);
+    }
+
+    .main-title .mint {
+      color: var(--neon-mint);
+      text-shadow: 0 0 24px rgba(30, 242, 155, 0.45);
+    }
+
+    .sub-title-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .eng-sub {
+      font-family: 'Montserrat', sans-serif;
+      font-size: clamp(11px, 1.25vw, 16px);
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      color: #a3b1b8;
+    }
+
+    .week-range {
+      font-family: 'Montserrat', sans-serif;
+      font-size: clamp(12px, 1.35vw, 17px);
+      font-weight: 800;
+      color: var(--neon-mint);
+      letter-spacing: 0.04em;
+    }
+
+    .pill-badge {
+      font-size: clamp(10px, 1vw, 13px);
+      font-weight: 700;
+      color: #cfd8dc;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      padding: 3px 12px;
+      border-radius: 999px;
+    }
+
+    /* 4x2 카드 그리드 */
+    .grid-container {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      grid-template-rows: repeat(2, 1fr);
+      gap: clamp(10px, 1.4vw, 18px);
+      height: 73%;
+      position: relative;
+      z-index: 2;
+    }
+
+    .day-card {
+      background: linear-gradient(180deg, rgba(24, 30, 34, 0.92) 0%, rgba(16, 20, 23, 0.96) 100%);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      position: relative;
+      display: flex;
+      align-items: center;
+      padding: 0 7%;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.35);
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+
+    .day-card:hover {
+      border-color: rgba(30, 242, 155, 0.45);
+    }
+
+    /* 카드 상단 우측 네온 바 */
+    .day-card::before {
+      content: "";
+      position: absolute;
+      top: -1px;
+      right: 0;
+      width: 46%;
+      height: 4px;
+      background: var(--neon-mint);
+      border-top-right-radius: 12px;
+      box-shadow: 0 0 10px var(--neon-mint);
+    }
+
+    /* 카드 하단 좌측 네온 바 */
+    .day-card::after {
+      content: "";
+      position: absolute;
+      bottom: -1px;
+      left: 0;
+      width: 34%;
+      height: 4px;
+      background: var(--neon-mint);
+      border-bottom-left-radius: 12px;
+      box-shadow: 0 0 10px var(--neon-mint);
+    }
+
+    /* 공지 카드 전용 스타일 (네온 바 제거) */
+    .day-card.notice-card::before,
+    .day-card.notice-card::after {
+      display: none;
+    }
+
+    /* 카드 좌측: 요일 및 날짜 */
+    .card-left {
+      width: 34%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding-right: 4%;
+    }
+
+    .day-kor {
+      font-size: clamp(24px, 3.1vw, 40px);
+      font-weight: 900;
+      line-height: 1.05;
+      color: var(--text-white);
+    }
+
+    .day-eng {
+      font-family: 'Montserrat', sans-serif;
+      font-size: clamp(8px, 0.78vw, 10px);
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      color: var(--text-gray);
+      margin-top: 4px;
+    }
+
+    .day-date {
+      font-family: 'Montserrat', sans-serif;
+      font-size: clamp(11px, 1.15vw, 15px);
+      font-weight: 800;
+      color: var(--text-white);
+      margin-top: 3px;
+    }
+
+    .notice-label {
+      font-family: 'Montserrat', sans-serif;
+      font-size: clamp(13px, 1.45vw, 19px);
+      font-weight: 800;
+      color: var(--text-white);
+      letter-spacing: 0.04em;
+    }
+
+    /* 카드 중앙 세로 구분선 */
+    .card-divider {
+      width: 1px;
+      height: 58%;
+      background: rgba(255, 255, 255, 0.14);
+      margin: 0 6%;
+      flex-shrink: 0;
+    }
+
+    /* 카드 우측: 시간 배지 및 방송 제목 */
+    .card-right {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: center;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .time-badge {
+      font-family: 'Montserrat', sans-serif;
+      font-size: clamp(11px, 1.15vw, 15px);
+      font-weight: 800;
+      padding: 3px 11px;
+      border-radius: 6px;
+      background: var(--neon-mint);
+      color: #06130d;
+      line-height: 1.2;
+      cursor: pointer;
+    }
+
+    .time-badge.off {
+      background: rgba(224, 79, 95, 0.14);
+      color: var(--off-red);
+      border: 1px solid rgba(224, 79, 95, 0.55);
+    }
+
+    .stream-title {
+      font-size: clamp(13px, 1.35vw, 17px);
+      font-weight: 700;
+      color: var(--text-white);
+      line-height: 1.3;
+      word-break: keep-all;
+    }
+
+    .stream-sub {
+      font-size: clamp(10px, 0.95vw, 12.5px);
+      font-weight: 500;
+      color: var(--text-gray);
+      line-height: 1.35;
+      word-break: keep-all;
+    }
+
+    /* 직접 편집 가능 표시 */
+    [contenteditable="true"]:focus {
+      outline: 1px dashed var(--neon-mint);
+      background: rgba(30, 242, 155, 0.1);
+      border-radius: 4px;
+      padding: 0 4px;
+    }
+
+    /* 모바일 대응 */
+    @media (max-width: 768px) {
+      .canvas-wrapper {
+        aspect-ratio: auto;
+        height: auto;
+      }
+      #schedule-board {
+        padding: 24px 18px;
+        gap: 20px;
+      }
+      .grid-container {
+        grid-template-columns: 1fr;
+        grid-template-rows: auto;
+        height: auto;
+      }
+      .day-card {
+        padding: 18px 20px;
+      }
     }
   </style>
 </head>
-<body class="font-sans antialiased min-h-screen flex flex-col justify-between selection:bg-pang-pink selection:text-white">
+<body>
 
-  <!-- Toast Message Banner -->
-  <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-full bg-pang-ink text-white text-xs font-medium shadow-lg opacity-0 pointer-events-none transition-opacity duration-200 whitespace-nowrap"></div>
+  <!-- 상단 편집/저장 도구 -->
+  <div class="control-bar" data-html2canvas-ignore="true">
+    <span>💡 텍스트를 클릭하면 내용을 바로 수정할 수 있습니다.</span>
+    <button class="btn" onclick="shiftWeek(-7)">◀ 이전 주</button>
+    <button class="btn" onclick="shiftWeek(7)">다음 주 ▶</button>
+    <button class="btn" onclick="resetSchedule()">초기화</button>
+    <button class="btn btn-primary" onclick="downloadImage()">PNG 이미지 저장</button>
+  </div>
 
-  <!-- Admin PIN Setup / Login / Change Modal -->
-  <div id="pin-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/30 backdrop-blur-[2px] px-4">
-    <div class="w-full max-w-xs bg-white rounded-3xl border border-pink-100 shadow-xl p-6 text-center">
-      <div class="w-11 h-11 mx-auto mb-3 rounded-2xl bg-pang-pinkSoft text-pang-pinkText flex items-center justify-center">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-          <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
-          <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
-        </svg>
-      </div>
-      <h2 id="modal-title" class="text-base font-bold text-pang-ink">팡덕이 관리자 인증</h2>
-      <p id="modal-desc" class="text-xs text-pang-muted mt-1 leading-relaxed">설정한 4자리 이상 비밀번호를 입력해주세요.</p>
+  <!-- 스케줄 보드 본문 -->
+  <div class="canvas-wrapper">
+    <div id="schedule-board">
+      <div class="deco-dots dots-top-right"><span></span><span></span><span></span><span></span></div>
+      <div class="deco-dots dots-bottom-left"><span></span><span></span><span></span><span></span></div>
+      <div class="deco-dots dots-mid-left"><span></span><span></span><span></span><span></span></div>
 
-      <form id="pin-form" onsubmit="handlePinSubmit(event)" class="mt-4 space-y-3">
-        <input
-          id="pin-input"
-          type="password"
-          inputmode="numeric"
-          maxlength="12"
-          autocomplete="off"
-          placeholder="비밀번호 (4자리 이상)"
-          class="w-full text-center tracking-[0.35em] text-base font-bold py-2.5 px-3 rounded-xl border border-pink-200 bg-pink-50/40 focus:bg-white focus:outline-none focus:border-pang-pink"
-        />
-        <p id="modal-error" class="text-[11px] text-rose-500 font-medium hidden"></p>
-        <div class="flex gap-2 pt-1">
-          <button
-            type="button"
-            onclick="closePinModal()"
-            class="flex-1 py-2.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-xs font-semibold text-pang-muted transition-colors"
-          >
-            취소
-          </button>
-          <button
-            type="submit"
-            id="modal-submit-btn"
-            class="flex-1 py-2.5 rounded-xl bg-pang-pink hover:bg-pang-pinkText text-xs font-bold text-white transition-colors"
-          >
-            확인
-          </button>
+      <!-- 상단 타이틀 영역 -->
+      <header class="header">
+        <div class="mascot-box">
+          <!-- 밀짚모자 쓴 핑크 오리 마스코트 SVG -->
+          <svg viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <!-- 몸통 -->
+            <path d="M35 76C25 78 22 92 28 102C34 111 54 113 73 108C92 103 102 89 98 76C95 66 86 64 81 67C79 59 73 54 66 53" fill="#F8B4C4" stroke="#4A2E35" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            <!-- 날개 -->
+            <path d="M62 77C68 74 79 76 82 83C85 90 74 96 63 94C57 93 56 80 62 77Z" fill="#F39AB0" stroke="#4A2E35" stroke-width="2.5" stroke-linecap="round"/>
+            <!-- 머리 -->
+            <circle cx="53" cy="50" r="23" fill="#F8B4C4" stroke="#4A2E35" stroke-width="3"/>
+            <!-- 볼터치 -->
+            <ellipse cx="38" cy="55" rx="4.5" ry="2.8" fill="#F07896" opacity="0.7"/>
+            <ellipse cx="66" cy="54" rx="4.5" ry="2.8" fill="#F07896" opacity="0.7"/>
+            <!-- 눈 -->
+            <circle cx="43" cy="47" r="3.2" fill="#2D1B20"/>
+            <circle cx="42" cy="46" r="1.1" fill="#FFFFFF"/>
+            <circle cx="61" cy="46" r="3.2" fill="#2D1B20"/>
+            <circle cx="60" cy="45" r="1.1" fill="#FFFFFF"/>
+            <!-- 부리 -->
+            <path d="M43 55C43 52 57 52 58 55C59 58 56 62 50 62C44 62 42 58 43 55Z" fill="#FFA938" stroke="#4A2E35" stroke-width="2.5"/>
+            <path d="M45 57.5C48 59 53 59 56 57.5" stroke="#4A2E35" stroke-width="2" stroke-linecap="round"/>
+            <!-- 밀짚모자 챙 -->
+            <ellipse cx="55" cy="31" rx="34" ry="9" transform="rotate(-8 55 31)" fill="#F5D372" stroke="#4A2E35" stroke-width="2.8"/>
+            <!-- 밀짚모자 윗부분 -->
+            <path d="M35 28C36 16 44 11 54 10C64 9 72 14 74 25" fill="#F5D372" stroke="#4A2E35" stroke-width="2.8" stroke-linecap="round"/>
+            <!-- 모자 리본 -->
+            <path d="M35 25C46 27 63 25 74 22" stroke="#E05A6D" stroke-width="4.5" stroke-linecap="round"/>
+          </svg>
         </div>
-      </form>
+
+        <div class="title-area">
+          <h1 class="main-title">
+            <span class="white" contenteditable="true">팡덕이</span>
+            <span class="mint" contenteditable="true">방송 스케줄</span>
+          </h1>
+          <div class="sub-title-row">
+            <span class="eng-sub">WEEKLY BROADCAST SCHEDULE</span>
+            <span class="week-range" id="header-range" contenteditable="true">12.07 ~ 12.13</span>
+            <span class="pill-badge" contenteditable="true">이번 주 방송 일정</span>
+          </div>
+        </div>
+      </header>
+
+      <!-- 요일별 카드 그리드 -->
+      <main class="grid-container" id="card-grid">
+        <!-- 월요일 -->
+        <div class="day-card" data-day-offset="0">
+          <div class="card-left">
+            <span class="day-kor">월</span>
+            <span class="day-eng">MONDAY</span>
+            <span class="day-date" contenteditable="true">12.07</span>
+          </div>
+          <div class="card-divider"></div>
+          <div class="card-right">
+            <span class="time-badge" contenteditable="true" onclick="toggleOff(this)">20:00</span>
+            <div class="stream-title" contenteditable="true">정규 방송</div>
+            <div class="stream-sub" contenteditable="true">(배틀그라운드 &amp; 소통)</div>
+          </div>
+        </div>
+
+        <!-- 화요일 -->
+        <div class="day-card" data-day-offset="1">
+          <div class="card-left">
+            <span class="day-kor">화</span>
+            <span class="day-eng">TUESDAY</span>
+            <span class="day-date" contenteditable="true">12.08</span>
+          </div>
+          <div class="card-divider"></div>
+          <div class="card-right">
+            <span class="time-badge" contenteditable="true" onclick="toggleOff(this)">20:00</span>
+            <div class="stream-title" contenteditable="true">종합 게임 스트리밍</div>
+          </div>
+        </div>
+
+        <!-- 수요일 -->
+        <div class="day-card" data-day-offset="2">
+          <div class="card-left">
+            <span class="day-kor">수</span>
+            <span class="day-eng">WEDNESDAY</span>
+            <span class="day-date" contenteditable="true">12.09</span>
+          </div>
+          <div class="card-divider"></div>
+          <div class="card-right">
+            <span class="time-badge off" contenteditable="true" onclick="toggleOff(this)">OFF</span>
+            <div class="stream-title" contenteditable="true">휴방</div>
+            <div class="stream-sub" contenteditable="true">(정비 및 휴식)</div>
+          </div>
+        </div>
+
+        <!-- 목요일 -->
+        <div class="day-card" data-day-offset="3">
+          <div class="card-left">
+            <span class="day-kor">목</span>
+            <span class="day-eng">THURSDAY</span>
+            <span class="day-date" contenteditable="true">12.10</span>
+          </div>
+          <div class="card-divider"></div>
+          <div class="card-right">
+            <span class="time-badge" contenteditable="true" onclick="toggleOff(this)">20:00</span>
+            <div class="stream-title" contenteditable="true">정규 방송</div>
+            <div class="stream-sub" contenteditable="true">(신작 게임 탐방)</div>
+          </div>
+        </div>
+
+        <!-- 금요일 -->
+        <div class="day-card" data-day-offset="4">
+          <div class="card-left">
+            <span class="day-kor">금</span>
+            <span class="day-eng">FRIDAY</span>
+            <span class="day-date" contenteditable="true">12.11</span>
+          </div>
+          <div class="card-divider"></div>
+          <div class="card-right">
+            <span class="time-badge" contenteditable="true" onclick="toggleOff(this)">20:00</span>
+            <div class="stream-title" contenteditable="true">주말 전야<br>공포 게임 특집</div>
+          </div>
+        </div>
+
+        <!-- 토요일 -->
+        <div class="day-card" data-day-offset="5">
+          <div class="card-left">
+            <span class="day-kor">토</span>
+            <span class="day-eng">SATURDAY</span>
+            <span class="day-date" contenteditable="true">12.12</span>
+          </div>
+          <div class="card-divider"></div>
+          <div class="card-right">
+            <span class="time-badge" contenteditable="true" onclick="toggleOff(this)">19:00</span>
+            <div class="stream-title" contenteditable="true">시청자 참여 및<br>멀티플레이</div>
+          </div>
+        </div>
+
+        <!-- 일요일 -->
+        <div class="day-card" data-day-offset="6">
+          <div class="card-left">
+            <span class="day-kor">일</span>
+            <span class="day-eng">SUNDAY</span>
+            <span class="day-date" contenteditable="true">12.13</span>
+          </div>
+          <div class="card-divider"></div>
+          <div class="card-right">
+            <span class="time-badge" contenteditable="true" onclick="toggleOff(this)">19:00</span>
+            <div class="stream-title" contenteditable="true">주간 결산 &amp;<br>노가리 라디오</div>
+          </div>
+        </div>
+
+        <!-- 공지 카드 -->
+        <div class="day-card notice-card">
+          <div class="card-left">
+            <span class="notice-label">NOTICE</span>
+          </div>
+          <div class="card-divider"></div>
+          <div class="card-right">
+            <span class="time-badge" contenteditable="true">CHZZK</span>
+            <div class="stream-sub" style="color:#d5dfe4; font-weight:600;" contenteditable="true">
+              생방송 알림 및<br>일정 변경은<br>치지직 공지 확인
+            </div>
+          </div>
+        </div>
+      </main>
     </div>
   </div>
 
-  <!-- Main Schedule Wrapper -->
-  <main class="w-full max-w-xl mx-auto px-4 sm:px-5 pt-8 sm:pt-14 pb-8">
+  <script>
+    // 기준 시작 날짜 (2026년 12월 7일 월요일)
+    let baseDate = new Date(2026, 11, 7);
 
-    <!-- Editor Top Bar (Shown only when Pangduck is in Edit Mode) -->
-    <div id="admin-toolbar" class="hidden mb-4 px-4 py-2.5 rounded-2xl bg-pang-pinkSoft border border-pink-200/80 flex flex-wrap items-center justify-between gap-2">
-      <div class="flex items-center gap-2">
-        <span class="w-2 h-2 rounded-full bg-pang-pinkText animate-pulse"></span>
-        <span class="text-xs font-bold text-pang-pinkText">편집 모드 ON</span>
-      </div>
-      <div class="flex items-center gap-1.5">
-        <button
-          type="button"
-          onclick="openChangePinModal()"
-          class="px-2.5 py-1.5 rounded-xl bg-white/85 hover:bg-white text-[11px] font-semibold text-pang-muted hover:text-pang-ink border border-pink-100 transition-colors"
-        >
-          비밀번호 변경
-        </button>
-        <button
-          type="button"
-          onclick="exitAdminMode()"
-          class="px-2.5 py-1.5 rounded-xl bg-white/85 hover:bg-white text-[11px] font-semibold text-pang-muted hover:text-pang-ink border border-pink-100 transition-colors"
-        >
-          종료
-        </button>
-        <button
-          type="button"
-          id="save-btn"
-          onclick="saveSchedule()"
-          class="px-3.5 py-1.5 rounded-xl bg-pang-pinkText hover:opacity-90 text-white text-xs font-bold transition-all active:scale-95"
-        >
-          저장하기
-        </button>
-      </div>
-    </div>
-
-    <!-- Schedule Card (Captured when saving as PNG) -->
-    <section id="schedule-board" class="bg-white rounded-3xl border border-pink-100/90 shadow-[0_8px_30px_rgba(255,158,181,0.12)] p-5 sm:p-8">
-
-      <!-- Header with Pangduck Mascot & CHZZK Direct Link -->
-      <header class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-pink-100/80">
-        <div class="flex items-center gap-3.5 min-w-0">
-          <!-- Cute Pink Duck '팡덕이' Wearing Yellow Straw Hat with Red Ribbon -->
-          <div class="w-16 h-16 rounded-2xl bg-gradient-to-b from-amber-50/80 to-pang-pinkSoft border border-pink-100/80 flex items-center justify-center shrink-0">
-            <svg viewBox="0 0 120 120" class="w-14 h-14 overflow-visible" role="img" aria-label="노란색 짚모자와 빨간 리본을 쓴 분홍오리 팡덕이">
-              <defs>
-                <linearGradient id="strawCrownGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                  <stop offset="0%" stop-color="#FFE680" />
-                  <stop offset="55%" stop-color="#F7C948" />
-                  <stop offset="100%" stop-color="#DDA228" />
-                </linearGradient>
-                <linearGradient id="strawBrimGrad" x1="0%" y1="0%" x2="0%" y2="100%">
-                  <stop offset="0%" stop-color="#FBE07A" />
-                  <stop offset="65%" stop-color="#EAB638" />
-                  <stop offset="100%" stop-color="#C98F1E" />
-                </linearGradient>
-                <radialGradient id="duckBodyGrad" cx="42%" cy="35%" r="62%">
-                  <stop offset="0%" stop-color="#FFC2D1" />
-                  <stop offset="65%" stop-color="#FF9EB5" />
-                  <stop offset="100%" stop-color="#F07B98" />
-                </radialGradient>
-                <linearGradient id="beakGrad" x1="0%" y1="0%" x2="0%" y2="100%">
-                  <stop offset="0%" stop-color="#FFD166" />
-                  <stop offset="55%" stop-color="#FFA938" />
-                  <stop offset="100%" stop-color="#E67E22" />
-                </linearGradient>
-              </defs>
-
-              <!-- Ground Shadow -->
-              <ellipse cx="60" cy="109" rx="28" ry="4.5" fill="#F2D5DE" opacity="0.75" />
-
-              <!-- Hat Brim Shadow Behind Duck -->
-              <ellipse cx="60" cy="48" rx="46" ry="13" fill="#C98F1E" stroke="#5A3E2B" stroke-width="2.6" />
-
-              <!-- Little Pink Wings -->
-              <path d="M 27 76 C 17 75, 16 89, 28 91 C 32 91, 34 84, 31 78 Z" fill="url(#duckBodyGrad)" stroke="#5A3E2B" stroke-width="2.6" stroke-linejoin="round" />
-              <path d="M 93 76 C 103 75, 104 89, 92 91 C 88 91, 86 84, 89 78 Z" fill="url(#duckBodyGrad)" stroke="#5A3E2B" stroke-width="2.6" stroke-linejoin="round" />
-
-              <!-- Chubby Pink Duck Body -->
-              <path
-                d="M 33 52 C 29 66, 25 76, 27 89 C 29 102, 43 107, 60 107 C 77 107, 91 102, 93 89 C 95 76, 91 66, 87 52 Z"
-                fill="url(#duckBodyGrad)"
-                stroke="#5A3E2B"
-                stroke-width="2.8"
-                stroke-linejoin="round"
-              />
-
-              <!-- Soft Belly Highlight & Brim Shadow on Face -->
-              <ellipse cx="60" cy="92" rx="17" ry="10" fill="#FFD9E3" opacity="0.55" />
-              <path d="M 33 53 Q 60 61 87 53 L 85 49 Q 60 56 35 49 Z" fill="#D46684" opacity="0.35" />
-
-              <!-- Wide Straw Hat Brim -->
-              <path
-                d="M 14 47 C 14 56, 35 60, 60 60 C 85 60, 106 56, 106 47 C 106 39, 85 36, 60 36 C 35 36, 14 39, 14 47 Z"
-                fill="url(#strawBrimGrad)"
-                stroke="#5A3E2B"
-                stroke-width="2.6"
-              />
-
-              <!-- Woven Straw Texture Lines on Brim -->
-              <path d="M 21 48 C 35 54, 85 54, 99 48" fill="none" stroke="#B87D14" stroke-width="1.2" stroke-dasharray="3 2.5" opacity="0.8" />
-              <path d="M 18 45 C 34 50, 86 50, 102 45" fill="none" stroke="#FFF3B0" stroke-width="1.1" stroke-dasharray="4 3" opacity="0.85" />
-              <g stroke="#9E6810" stroke-width="1.1" stroke-linecap="round" opacity="0.65">
-                <line x1="25" y1="51" x2="28" y2="54" />
-                <line x1="37" y1="54" x2="39" y2="57" />
-                <line x1="50" y1="56" x2="51" y2="59" />
-                <line x1="60" y1="56" x2="60" y2="59" />
-                <line x1="70" y1="56" x2="69" y2="59" />
-                <line x1="83" y1="54" x2="81" y2="57" />
-                <line x1="95" y1="51" x2="92" y2="54" />
-              </g>
-
-              <!-- Straw Hat Crown -->
-              <path
-                d="M 34 45 C 34 25, 42 17, 60 17 C 78 17, 86 25, 86 45 C 74 49, 46 49, 34 45 Z"
-                fill="url(#strawCrownGrad)"
-                stroke="#5A3E2B"
-                stroke-width="2.6"
-                stroke-linejoin="round"
-              />
-
-              <!-- Woven Straw Texture on Crown -->
-              <path d="M 41 25 Q 60 28 79 25" fill="none" stroke="#C78B1A" stroke-width="1.2" stroke-dasharray="3 2.5" opacity="0.75" />
-              <path d="M 37 31 Q 60 35 83 31" fill="none" stroke="#FFF3B0" stroke-width="1.2" stroke-dasharray="4 2.5" opacity="0.85" />
-              <path d="M 36 36 Q 60 40 84 36" fill="none" stroke="#C78B1A" stroke-width="1.2" stroke-dasharray="3 2.5" opacity="0.7" />
-
-              <!-- Red Ribbon Band & Side Bow -->
-              <path
-                d="M 34.5 39.5 Q 60 44.5 85.5 39.5 L 86 45 Q 60 50 34 45 Z"
-                fill="#E6485C"
-                stroke="#5A3E2B"
-                stroke-width="2.2"
-                stroke-linejoin="round"
-              />
-              <g transform="translate(82, 42) rotate(10)">
-                <path d="M 0 0 C -6 -5, -10 -2, -7 3 C -5 5, -2 3, 0 1 Z" fill="#FF5E73" stroke="#5A3E2B" stroke-width="1.8" />
-                <path d="M 0 0 C 6 -5, 10 -2, 7 3 C 5 5, 2 3, 0 1 Z" fill="#FF5E73" stroke="#5A3E2B" stroke-width="1.8" />
-                <path d="M -2 2 L -5 9 L -1 8 Z" fill="#D9384C" stroke="#5A3E2B" stroke-width="1.5" stroke-linejoin="round" />
-                <path d="M 2 2 L 5 9 L 1 8 Z" fill="#D9384C" stroke="#5A3E2B" stroke-width="1.5" stroke-linejoin="round" />
-                <circle cx="0" cy="0.5" r="2.3" fill="#FF7588" stroke="#5A3E2B" stroke-width="1.6" />
-              </g>
-
-              <!-- Rosy Cheeks -->
-              <ellipse cx="38" cy="75" rx="5.5" ry="3.2" fill="#FF6B8B" opacity="0.55" />
-              <ellipse cx="82" cy="75" rx="5.5" ry="3.2" fill="#FF6B8B" opacity="0.55" />
-
-              <!-- Expressive Eyes -->
-              <circle cx="44" cy="69" r="4.2" fill="#3D291E" />
-              <circle cx="42.6" cy="67.5" r="1.5" fill="#FFFFFF" />
-              <circle cx="45.3" cy="70.2" r="0.7" fill="#FFFFFF" />
-
-              <circle cx="76" cy="69" r="4.2" fill="#3D291E" />
-              <circle cx="74.6" cy="67.5" r="1.5" fill="#FFFFFF" />
-              <circle cx="77.3" cy="70.2" r="0.7" fill="#FFFFFF" />
-
-              <!-- Orange Duck Bill -->
-              <g>
-                <path d="M 51 77 Q 60 84 69 77 Q 60 80 51 77 Z" fill="#E67E22" stroke="#5A3E2B" stroke-width="2" stroke-linejoin="round" />
-                <path
-                  d="M 48 74.5 C 48 70.5, 54 69, 60 69 C 66 69, 72 70.5, 72 74.5 C 72 78, 66 79.5, 60 79.5 C 54 79.5, 48 78, 48 74.5 Z"
-                  fill="url(#beakGrad)"
-                  stroke="#5A3E2B"
-                  stroke-width="2.2"
-                />
-                <circle cx="56.5" cy="72.5" r="0.9" fill="#8C4A12" />
-                <circle cx="63.5" cy="72.5" r="0.9" fill="#8C4A12" />
-                <path d="M 53 71.5 Q 60 70.5 66 71.8" fill="none" stroke="#FFF4CC" stroke-width="1.2" stroke-linecap="round" opacity="0.8" />
-              </g>
-            </svg>
-          </div>
-
-          <div class="min-w-0">
-            <div id="week-label-container" class="mb-1">
-              <span id="week-label-text" class="inline-block text-xs font-bold text-pang-pinkText bg-pang-pinkSoft px-2.5 py-0.5 rounded-full">
-                12월 2주차
-              </span>
-              <input
-                id="week-label-input"
-                type="text"
-                value="12월 2주차"
-                oninput="draftState.weekLabel = this.value"
-                class="hidden edit-input text-xs font-bold text-pang-pinkText px-2.5 py-1 w-32"
-                placeholder="예: 12월 2주차"
-              />
-            </div>
-            <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-pang-ink truncate">
-              팡덕이 방송 스케줄
-            </h1>
-          </div>
-        </div>
-
-        <!-- Direct CHZZK Link Button -->
-        <a
-          href="https://chzzk.naver.com/live/a675a07aec69876cd79895751d6e4a0b"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-full bg-neutral-900 hover:bg-neutral-800 text-pang-chzzk text-xs font-bold transition-transform active:scale-95 shrink-0 self-start sm:self-auto"
-        >
-          <svg class="w-3.5 h-3.5 fill-current" viewBox="0 0 24 24"><path d="M13 2L4.5 13.5H11.5L10.5 22L19.5 10.5H12.5L13 2Z" /></svg>
-          <span>치지직 채널 바로가기</span>
-        </a>
-      </header>
-
-      <!-- Weekly 7-Day Schedule List -->
-      <div id="schedule-list" class="divide-y divide-pink-50 mt-2">
-        <!-- Populated by JavaScript -->
-      </div>
-    </section>
-
-    <!-- Bottom Controls: Sync Status, Pangduck Editor Trigger, and PNG Export -->
-    <footer class="mt-6 flex flex-wrap items-center justify-between gap-2 px-2 text-[11px] text-pang-muted">
-      <div class="flex items-center gap-1.5">
-        <span id="sync-dot" class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-        <span id="sync-status">저장 준비 완료</span>
-      </div>
-
-      <div class="flex items-center gap-3">
-        <button
-          type="button"
-          id="admin-entry-btn"
-          onclick="openAdminModal()"
-          class="inline-flex items-center gap-1 py-1 hover:text-pang-pinkText transition-colors"
-        >
-          <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
-            <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
-          </svg>
-          <span id="admin-entry-label">팡덕이 편집</span>
-        </button>
-        <span class="text-pink-200">|</span>
-        <button
-          type="button"
-          onclick="saveAsImage()"
-          class="py-1 hover:text-pang-pinkText transition-colors font-medium"
-        >
-          이미지 저장
-        </button>
-      </div>
-    </footer>
-  </main>
-
-  <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-    import { getFirestore, doc, getDoc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
-
-    const DEFAULT_SCHEDULE = {
-      weekLabel: '12월 2주차',
-      days: [
-        { day: '월', date: '12/7', time: '20:00', content: '저스트 채팅 & 주간 이야기', isOff: false },
-        { day: '화', date: '12/8', time: '20:00', content: '종합 게임 플레이', isOff: false },
-        { day: '수', date: '12/9', time: '휴방', content: '짚모자 아래서 낮잠 휴식', isOff: true },
-        { day: '목', date: '12/10', time: '20:00', content: '신작 게임 찍먹하기', isOff: false },
-        { day: '금', date: '12/11', time: '21:00', content: '불금 노래방 & 신청곡', isOff: false },
-        { day: '토', date: '12/12', time: '19:00', content: '시청자 참여 게임', isOff: false },
-        { day: '일', date: '12/13', time: '휴방', content: '다음 주 방송 준비', isOff: true }
-      ]
-    };
-
-    const STORAGE_SCHEDULE_KEY = 'pangduck_schedule_v1';
-    const STORAGE_PIN_HASH_KEY = 'pangduck_admin_pin_hash_v1';
-
-    let liveState = loadLocalSchedule();
-    let draftState = JSON.parse(JSON.stringify(liveState));
-    let isAdminMode = false;
-    let savedAdminPinHash = loadLocalPinHash();
-    let modalMode = 'login'; // 'setup' | 'login' | 'change'
-
-    let isCloudEnabled = false;
-    let currentUser = null;
-    let scheduleDocRef = null;
-    let authDocRef = null;
-
-    // Safely load saved schedule from localStorage with fallback to defaults
-    function loadLocalSchedule() {
-      try {
-        const raw = localStorage.getItem(STORAGE_SCHEDULE_KEY);
-        if (!raw) return JSON.parse(JSON.stringify(DEFAULT_SCHEDULE));
-        const parsed = JSON.parse(raw);
-        if (parsed && Array.isArray(parsed.days) && parsed.days.length === 7) {
-          return {
-            weekLabel: parsed.weekLabel || '12월 2주차',
-            days: parsed.days
-          };
-        }
-      } catch (err) {
-        console.warn('Local schedule load fallback:', err);
-      }
-      return JSON.parse(JSON.stringify(DEFAULT_SCHEDULE));
+    function formatMMDD(date) {
+      const m = String(date.getMonth() + 1).padStart(2, '0');
+      const d = String(date.getDate()).padStart(2, '0');
+      return `${m}.${d}`;
     }
 
-    function persistLocalSchedule(payload) {
-      try {
-        localStorage.setItem(STORAGE_SCHEDULE_KEY, JSON.stringify(payload));
-      } catch (err) {
-        console.warn('Failed to write local schedule backup:', err);
-      }
+    function updateDates() {
+      const cards = document.querySelectorAll('.day-card[data-day-offset]');
+      let startStr = '';
+      let endStr = '';
+
+      cards.forEach((card, idx) => {
+        const current = new Date(baseDate);
+        current.setDate(baseDate.getDate() + idx);
+        const formatted = formatMMDD(current);
+        card.querySelector('.day-date').textContent = formatted;
+        if (idx === 0) startStr = formatted;
+        if (idx === 6) endStr = formatted;
+      });
+
+      document.getElementById('header-range').textContent = `${startStr} ~ ${endStr}`;
     }
 
-    function loadLocalPinHash() {
-      try {
-        return localStorage.getItem(STORAGE_PIN_HASH_KEY) || null;
-      } catch {
-        return null;
-      }
+    // 이전 주 / 다음 주 날짜 자동 이동
+    function shiftWeek(days) {
+      baseDate.setDate(baseDate.getDate() + days);
+      updateDates();
     }
 
-    function persistLocalPinHash(hash) {
-      try {
-        localStorage.setItem(STORAGE_PIN_HASH_KEY, hash);
-      } catch (err) {
-        console.warn('Failed to write local PIN hash:', err);
-      }
-    }
-
-    // Hash PIN using SHA-256 so raw PINs are never persisted
-    async function hashPin(pin) {
-      const encoder = new TextEncoder();
-      const data = encoder.encode('pangduck_pin_salt_v1:' + pin);
-      const hashBuffer = await crypto.subtle.digest('SHA-256', data);
-      return Array.from(new Uint8Array(hashBuffer))
-        .map(b => b.toString(16).padStart(2, '0'))
-        .join('');
-    }
-
-    function showToast(message) {
-      const toast = document.getElementById('toast');
-      toast.textContent = message;
-      toast.classList.remove('opacity-0');
-      clearTimeout(window._toastTimer);
-      window._toastTimer = setTimeout(() => {
-        toast.classList.add('opacity-0');
-      }, 2400);
-    }
-
-    function escapeHtml(str) {
-      return String(str ?? '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
-    }
-
-    function escapeAttr(str) {
-      return String(str ?? '').replace(/"/g, '&quot;');
-    }
-
-    function renderSchedule() {
-      const data = isAdminMode ? draftState : liveState;
-
-      const weekTextEl = document.getElementById('week-label-text');
-      const weekInputEl = document.getElementById('week-label-input');
-      weekTextEl.textContent = data.weekLabel || '주간 스케줄';
-      weekInputEl.value = data.weekLabel || '';
-
-      if (isAdminMode) {
-        weekTextEl.classList.add('hidden');
-        weekInputEl.classList.remove('hidden');
-        document.getElementById('admin-toolbar').classList.remove('hidden');
-        document.getElementById('admin-entry-label').textContent = '편집 중';
-      } else {
-        weekTextEl.classList.remove('hidden');
-        weekInputEl.classList.add('hidden');
-        document.getElementById('admin-toolbar').classList.add('hidden');
-        document.getElementById('admin-entry-label').textContent = '팡덕이 편집';
-      }
-
-      const listEl = document.getElementById('schedule-list');
-      listEl.innerHTML = data.days.map((item, idx) => {
-        const isWeekend = idx >= 5;
-        const dayBadgeStyle = item.isOff
-          ? 'text-pang-muted bg-stone-100'
-          : isWeekend
-            ? 'text-pang-pinkText bg-pang-pinkSoft'
-            : 'text-pang-ink bg-pink-50/70';
-
-        if (!isAdminMode) {
-          return `
-            <div class="py-3.5 sm:py-4 flex items-center gap-3 sm:gap-4">
-              <div class="flex items-center gap-2 shrink-0 w-20 sm:w-24">
-                <span class="w-8 h-8 rounded-xl ${dayBadgeStyle} flex items-center justify-center text-sm font-bold shrink-0">
-                  ${escapeHtml(item.day)}
-                </span>
-                <span class="text-xs font-medium text-pang-muted tracking-tight">
-                  ${escapeHtml(item.date || '')}
-                </span>
-              </div>
-
-              <div class="w-16 sm:w-20 shrink-0">
-                ${item.isOff
-                  ? `<span class="inline-block px-2.5 py-1 rounded-full bg-stone-100 text-pang-muted text-xs font-semibold">휴방</span>`
-                  : `<span class="text-sm font-bold text-pang-pinkText">${escapeHtml(item.time)}</span>`
-                }
-              </div>
-
-              <div class="flex-1 min-w-0">
-                <p class="text-sm sm:text-[15px] font-medium leading-snug break-words ${item.isOff ? 'text-pang-muted' : 'text-pang-ink'}">
-                  ${escapeHtml(item.content)}
-                </p>
-              </div>
-            </div>
-          `;
-        }
-
-        return `
-          <div class="py-3 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-2.5">
-            <div class="flex items-center gap-2 shrink-0">
-              <span class="w-8 h-8 rounded-xl ${dayBadgeStyle} flex items-center justify-center text-sm font-bold shrink-0">
-                ${escapeHtml(item.day)}
-              </span>
-              <input
-                type="text"
-                value="${escapeAttr(item.date || '')}"
-                oninput="updateDraftField(${idx}, 'date', this.value)"
-                placeholder="날짜"
-                class="edit-input w-14 text-center text-xs font-medium text-pang-ink py-1.5 px-1.5"
-              />
-              <button
-                type="button"
-                onclick="toggleDraftOff(${idx})"
-                class="px-2.5 py-1.5 rounded-lg text-xs font-bold transition-colors shrink-0 ${
-                  item.isOff
-                    ? 'bg-stone-200 text-pang-ink hover:bg-stone-300'
-                    : 'bg-pang-pinkSoft text-pang-pinkText hover:bg-pink-100'
-                }"
-              >
-                ${item.isOff ? '휴방' : '방송'}
-              </button>
-              ${item.isOff
-                ? `<span class="w-16 text-center text-xs text-pang-muted font-medium">휴방일</span>`
-                : `<input
-                    type="text"
-                    value="${escapeAttr(item.time || '')}"
-                    oninput="updateDraftField(${idx}, 'time', this.value)"
-                    placeholder="20:00"
-                    class="edit-input w-16 text-center text-xs font-bold text-pang-pinkText py-1.5 px-1.5"
-                  />`
-              }
-            </div>
-
-            <div class="flex-1 min-w-0">
-              <input
-                type="text"
-                value="${escapeAttr(item.content || '')}"
-                oninput="updateDraftField(${idx}, 'content', this.value)"
-                placeholder="방송 내용을 입력하세요"
-                class="edit-input w-full text-sm font-medium text-pang-ink py-1.5 px-2.5"
-              />
-            </div>
-          </div>
-        `;
-      }).join('');
-    }
-
-    window.updateDraftField = function(idx, field, value) {
-      draftState.days[idx][field] = value;
-    };
-
-    window.toggleDraftOff = function(idx) {
-      const item = draftState.days[idx];
-      item.isOff = !item.isOff;
-      if (item.isOff) {
-        item.time = '휴방';
-        if (!item.content || item.content === '방송 예정') {
-          item.content = '짚모자 아래서 낮잠 휴식';
-        }
-      } else {
-        item.time = '20:00';
-        if (item.content === '짚모자 아래서 낮잠 휴식') {
-          item.content = '방송 예정';
-        }
-      }
-      renderSchedule();
-    };
-
-    window.openAdminModal = function() {
-      if (isAdminMode) {
-        showToast('이미 편집 모드입니다.');
-        return;
-      }
-
-      const modal = document.getElementById('pin-modal');
-      const title = document.getElementById('modal-title');
-      const desc = document.getElementById('modal-desc');
-      const submitBtn = document.getElementById('modal-submit-btn');
-      const input = document.getElementById('pin-input');
-      const err = document.getElementById('modal-error');
-
-      err.classList.add('hidden');
-      input.value = '';
-
-      if (!savedAdminPinHash) {
-        modalMode = 'setup';
-        title.textContent = '팡덕이 비밀번호 최초 설정';
-        desc.textContent = '앞으로 스케줄을 수정할 때 사용할 비밀번호(4자리 이상)를 설정해주세요.';
-        submitBtn.textContent = '설정 후 편집';
-      } else {
-        modalMode = 'login';
-        title.textContent = '팡덕이 관리자 인증';
-        desc.textContent = '설정한 비밀번호를 입력하면 편집 모드가 열립니다.';
-        submitBtn.textContent = '편집 시작';
-      }
-
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-      setTimeout(() => input.focus(), 50);
-    };
-
-    window.openChangePinModal = function() {
-      const modal = document.getElementById('pin-modal');
-      const title = document.getElementById('modal-title');
-      const desc = document.getElementById('modal-desc');
-      const submitBtn = document.getElementById('modal-submit-btn');
-      const input = document.getElementById('pin-input');
-      const err = document.getElementById('modal-error');
-
-      modalMode = 'change';
-      err.classList.add('hidden');
-      input.value = '';
-      title.textContent = '새 비밀번호 변경';
-      desc.textContent = '새로 사용할 비밀번호(4자리 이상)를 입력해주세요.';
-      submitBtn.textContent = '변경하기';
-
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-      setTimeout(() => input.focus(), 50);
-    };
-
-    window.closePinModal = function() {
-      const modal = document.getElementById('pin-modal');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
-    };
-
-    window.handlePinSubmit = async function(e) {
-      e.preventDefault();
-      const input = document.getElementById('pin-input');
-      const err = document.getElementById('modal-error');
-      const rawPin = input.value.trim();
-
-      if (rawPin.length < 4) {
-        err.textContent = '비밀번호는 4자리 이상 입력해주세요.';
-        err.classList.remove('hidden');
-        return;
-      }
-
-      try {
-        const hashed = await hashPin(rawPin);
-
-        if (modalMode === 'setup') {
-          if (isCloudEnabled && currentUser && authDocRef) {
-            await setDoc(authDocRef, { pinHash: hashed, updatedAt: Date.now() });
-          }
-          persistLocalPinHash(hashed);
-          savedAdminPinHash = hashed;
-          closePinModal();
-          enterAdminMode();
-          showToast('비밀번호 설정 완료! 이제 일정을 편집할 수 있어요.');
-        } else if (modalMode === 'login') {
-          if (hashed === savedAdminPinHash) {
-            closePinModal();
-            enterAdminMode();
-            showToast('팡덕이님 환영합니다! 편집 모드가 열렸어요.');
-          } else {
-            err.textContent = '비밀번호가 일치하지 않습니다.';
-            err.classList.remove('hidden');
-            input.select();
-          }
-        } else if (modalMode === 'change') {
-          if (isCloudEnabled && currentUser && authDocRef) {
-            await setDoc(authDocRef, { pinHash: hashed, updatedAt: Date.now() });
-          }
-          persistLocalPinHash(hashed);
-          savedAdminPinHash = hashed;
-          closePinModal();
-          showToast('비밀번호가 변경되었습니다.');
-        }
-      } catch (error) {
-        console.error('PIN operation error:', error);
-        err.textContent = '처리 중 오류가 발생했습니다.';
-        err.classList.remove('hidden');
-      }
-    };
-
-    function enterAdminMode() {
-      draftState = JSON.parse(JSON.stringify(liveState));
-      isAdminMode = true;
-      renderSchedule();
-    }
-
-    window.exitAdminMode = function() {
-      isAdminMode = false;
-      renderSchedule();
-      showToast('편집 모드를 종료했습니다.');
-    };
-
-    window.saveSchedule = async function() {
-      const saveBtn = document.getElementById('save-btn');
-      saveBtn.disabled = true;
-      saveBtn.textContent = '저장 중...';
-
-      const payload = {
-        weekLabel: (draftState.weekLabel || '12월 2주차').trim(),
-        days: draftState.days.map(d => ({
-          day: d.day,
-          date: (d.date || '').trim(),
-          time: d.isOff ? '휴방' : ((d.time || '20:00').trim()),
-          content: (d.content || '').trim(),
-          isOff: Boolean(d.isOff)
-        })),
-        updatedAt: Date.now()
-      };
-
-      persistLocalSchedule(payload);
-
-      try {
-        if (isCloudEnabled && currentUser && scheduleDocRef) {
-          await setDoc(scheduleDocRef, payload);
-          liveState = JSON.parse(JSON.stringify(payload));
-          isAdminMode = false;
-          renderSchedule();
-          showToast('저장 완료! 실시간 동기화에 반영되었습니다.');
+    // OFF 입력 시 빨간색 배지 자동 전환
+    document.querySelectorAll('.time-badge').forEach(badge => {
+      badge.addEventListener('input', () => {
+        if (badge.textContent.trim().toUpperCase() === 'OFF') {
+          badge.classList.add('off');
         } else {
-          liveState = JSON.parse(JSON.stringify(payload));
-          isAdminMode = false;
-          renderSchedule();
-          showToast('저장 완료! (현재 브라우저에 저장됨)');
+          badge.classList.remove('off');
         }
-      } catch (error) {
-        console.error('Failed to save schedule to cloud:', error);
-        liveState = JSON.parse(JSON.stringify(payload));
-        isAdminMode = false;
-        renderSchedule();
-        showToast('로컬 저장 완료 (클라우드 동기화 확인 필요)');
-      } finally {
-        saveBtn.disabled = false;
-        saveBtn.textContent = '저장하기';
-      }
-    };
+      });
+    });
 
-    window.saveAsImage = async function() {
-      if (isAdminMode) {
-        showToast('편집 저장 또는 종료 후 이미지를 저장해주세요.');
-        return;
-      }
+    function toggleOff(el) {
+      // 텍스트 편집을 위해 포커스만 유지
+    }
 
-      const boardEl = document.getElementById('schedule-board');
-      try {
-        const canvas = await html2canvas(boardEl, {
-          scale: 2,
-          backgroundColor: '#FFFFFF',
-          useCORS: true
-        });
+    function resetSchedule() {
+      if (confirm('초기 상태로 되돌리시겠습니까?')) {
+        location.reload();
+      }
+    }
+
+    // PNG 이미지 다운로드
+    function downloadImage() {
+      const board = document.getElementById('schedule-board');
+      html2canvas(board, {
+        scale: 2,
+        backgroundColor: '#090e0e',
+        useCORS: true
+      }).then(canvas => {
         const link = document.createElement('a');
-        link.download = `팡덕이_방송_스케줄_${new Date().toISOString().slice(0, 10)}.png`;
+        const range = document.getElementById('header-range').textContent.replace(/\s+/g, '');
+        link.download = `방송스케줄_${range}.png`;
         link.href = canvas.toDataURL('image/png');
         link.click();
-        showToast('스케줄 이미지가 저장되었습니다.');
-      } catch (error) {
-        console.error('Image export failed:', error);
-        showToast('이미지 저장에 실패했습니다.');
-      }
-    };
-
-    async function initApp() {
-      renderSchedule();
-
-      const statusTextEl = document.getElementById('sync-status');
-      const statusDotEl = document.getElementById('sync-dot');
-
-      try {
-        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
-        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
-
-        if (!firebaseConfig) {
-          statusTextEl.textContent = '브라우저 자동 저장 모드';
-          statusDotEl.classList.replace('bg-emerald-400', 'bg-sky-400');
-          return;
-        }
-
-        const app = initializeApp(firebaseConfig);
-        const auth = getAuth(app);
-        const db = getFirestore(app);
-
-        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-          const cred = await signInWithCustomToken(auth, __initial_auth_token);
-          currentUser = cred.user;
-        } else {
-          const cred = await signInAnonymously(auth);
-          currentUser = cred.user;
-        }
-
-        if (!currentUser) {
-          statusTextEl.textContent = '브라우저 자동 저장 모드';
-          statusDotEl.classList.replace('bg-emerald-400', 'bg-sky-400');
-          return;
-        }
-
-        isCloudEnabled = true;
-        scheduleDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'schedules', 'main');
-        authDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'admin_config', 'auth');
-
-        const initialSnap = await getDoc(scheduleDocRef);
-        if (!initialSnap.exists()) {
-          await setDoc(scheduleDocRef, {
-            ...liveState,
-            updatedAt: Date.now()
-          });
-        }
-
-        onSnapshot(
-          authDocRef,
-          (snap) => {
-            if (snap.exists() && snap.data().pinHash) {
-              savedAdminPinHash = snap.data().pinHash;
-              persistLocalPinHash(savedAdminPinHash);
-            }
-          },
-          (err) => {
-            console.error('Admin config snapshot error:', err);
-          }
-        );
-
-        onSnapshot(
-          scheduleDocRef,
-          (snap) => {
-            if (snap.exists()) {
-              const data = snap.data();
-              if (data && Array.isArray(data.days)) {
-                liveState = {
-                  weekLabel: data.weekLabel || '12월 2주차',
-                  days: data.days
-                };
-                persistLocalSchedule(liveState);
-                if (!isAdminMode) {
-                  renderSchedule();
-                }
-              }
-            }
-            statusTextEl.textContent = '실시간 동기화 중';
-          },
-          (err) => {
-            console.error('Schedule snapshot error:', err);
-            statusTextEl.textContent = '브라우저 저장 사용 중';
-            statusDotEl.classList.replace('bg-emerald-400', 'bg-amber-400');
-          }
-        );
-      } catch (error) {
-        console.error('Firebase initialization fallback to localStorage:', error);
-        isCloudEnabled = false;
-        statusTextEl.textContent = '브라우저 자동 저장 모드';
-        statusDotEl.classList.replace('bg-emerald-400', 'bg-sky-400');
-      }
+      });
     }
-
-    window.addEventListener('DOMContentLoaded', initApp);
   </script>
 </body>
 </html>
