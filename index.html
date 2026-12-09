@@ -109,7 +109,7 @@
         radial-gradient(circle at 82% 75%, rgba(16, 62, 48, 0.26) 0%, transparent 52%),
         linear-gradient(135deg, #0b1111 0%, #070b0b 100%);
       position: relative;
-      padding: 3.8% 4.8%;
+      padding: 3.6% 4.6%;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
@@ -123,7 +123,7 @@
       gap: 24px;
       position: relative;
       z-index: 2;
-      margin-top: 0.5%;
+      margin-top: 0.3%;
     }
 
     .mascot-box {
@@ -205,7 +205,7 @@
       grid-template-columns: repeat(4, 1fr);
       grid-template-rows: repeat(2, 1fr);
       gap: clamp(10px, 1.4vw, 18px);
-      height: 73%;
+      height: 74%;
       position: relative;
       z-index: 2;
     }
@@ -217,7 +217,7 @@
       position: relative;
       display: flex;
       align-items: center;
-      padding: 0 7%;
+      padding: 0 6%;
       box-shadow: 0 10px 25px rgba(0, 0, 0, 0.35);
       overflow: hidden;
       transition: transform 0.2s ease, border-color 0.2s ease, background 0.2s ease;
@@ -253,13 +253,13 @@
     .zzz-deco {
       display: none;
       position: absolute;
-      top: 14%;
-      right: 11%;
+      top: 12%;
+      right: 10%;
       font-family: 'Montserrat', sans-serif;
       font-weight: 900;
       font-style: italic;
       color: rgba(255, 118, 134, 0.55);
-      font-size: clamp(12px, 1.25vw, 16px);
+      font-size: clamp(13px, 1.3vw, 17px);
       letter-spacing: 2px;
       pointer-events: none;
     }
@@ -289,21 +289,53 @@
       display: block;
     }
 
+    /* NOTICE 카드 강조 스타일 (네온 민트 테두리 + 확성기 아이콘) */
+    .day-card.notice-card {
+      background: linear-gradient(160deg, rgba(16, 44, 36, 0.94) 0%, rgba(12, 22, 20, 0.98) 100%);
+      border: 1.5px solid var(--neon-mint);
+      box-shadow: 0 0 22px rgba(30, 242, 155, 0.24), inset 0 0 18px rgba(30, 242, 155, 0.08);
+    }
+
+    .day-card.notice-card:hover {
+      border-color: #66ffc0;
+      box-shadow: 0 0 28px rgba(30, 242, 155, 0.34), inset 0 0 20px rgba(30, 242, 155, 0.12);
+    }
+
+    .day-card.notice-card .card-divider {
+      background: rgba(30, 242, 155, 0.28);
+    }
+
+    .notice-icon {
+      width: clamp(24px, 2.5vw, 32px);
+      height: clamp(24px, 2.5vw, 32px);
+      margin-bottom: 6px;
+      filter: drop-shadow(0 0 8px rgba(30, 242, 155, 0.45));
+    }
+
+    .notice-label {
+      font-family: 'Montserrat', sans-serif;
+      font-size: clamp(13px, 1.4vw, 18px);
+      font-weight: 900;
+      color: var(--neon-mint);
+      letter-spacing: 0.04em;
+      text-shadow: 0 0 12px rgba(30, 242, 155, 0.35);
+    }
+
     /* 카드 좌측: 요일 및 날짜 */
     .card-left {
-      width: 34%;
+      width: 31%;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
       text-align: center;
-      padding-right: 4%;
+      padding-right: 2%;
       position: relative;
       z-index: 1;
     }
 
     .day-kor {
-      font-size: clamp(24px, 3.1vw, 40px);
+      font-size: clamp(26px, 3.3vw, 42px);
       font-weight: 900;
       line-height: 1.05;
       color: var(--text-white);
@@ -312,7 +344,7 @@
 
     .day-eng {
       font-family: 'Montserrat', sans-serif;
-      font-size: clamp(8px, 0.78vw, 10px);
+      font-size: clamp(8.5px, 0.82vw, 10.5px);
       font-weight: 600;
       letter-spacing: 0.08em;
       color: var(--text-gray);
@@ -321,39 +353,31 @@
 
     .day-date {
       font-family: 'Montserrat', sans-serif;
-      font-size: clamp(11px, 1.15vw, 15px);
+      font-size: clamp(12px, 1.25vw, 16px);
       font-weight: 800;
       color: var(--text-white);
       margin-top: 3px;
     }
 
-    .notice-label {
-      font-family: 'Montserrat', sans-serif;
-      font-size: clamp(13px, 1.45vw, 19px);
-      font-weight: 800;
-      color: var(--text-white);
-      letter-spacing: 0.04em;
-    }
-
     /* 카드 중앙 세로 구분선 */
     .card-divider {
       width: 1px;
-      height: 58%;
-      background: rgba(255, 255, 255, 0.12);
-      margin: 0 6%;
+      height: 60%;
+      background: rgba(255, 255, 255, 0.14);
+      margin: 0 5.5%;
       flex-shrink: 0;
       position: relative;
       z-index: 1;
     }
 
-    /* 카드 우측: 시간 배지 및 방송 제목 */
+    /* 카드 우측: 시간 배지 및 확대된 방송 제목 */
     .card-right {
       flex: 1;
       display: flex;
       flex-direction: column;
       align-items: flex-start;
       justify-content: center;
-      gap: 6px;
+      gap: 7px;
       min-width: 0;
       position: relative;
       z-index: 1;
@@ -361,13 +385,13 @@
 
     .time-badge {
       font-family: 'Montserrat', sans-serif;
-      font-size: clamp(11px, 1.15vw, 15px);
+      font-size: clamp(12px, 1.25vw, 16px);
       font-weight: 800;
-      padding: 3px 11px;
+      padding: 4px 12px;
       border-radius: 6px;
       background: var(--neon-mint);
       color: #06130d;
-      line-height: 1.2;
+      line-height: 1.15;
       cursor: pointer;
     }
 
@@ -377,19 +401,29 @@
       border: none;
     }
 
+    /* 방송 스케줄 핵심 제목 확대 */
     .stream-title {
-      font-size: clamp(13px, 1.35vw, 17px);
-      font-weight: 700;
+      font-size: clamp(16px, 1.65vw, 21px);
+      font-weight: 800;
       color: var(--text-white);
-      line-height: 1.3;
+      line-height: 1.28;
+      letter-spacing: -0.02em;
       word-break: keep-all;
     }
 
     .stream-sub {
-      font-size: clamp(10px, 0.95vw, 12.5px);
+      font-size: clamp(11.5px, 1.08vw, 14px);
       font-weight: 500;
-      color: var(--text-gray);
-      line-height: 1.35;
+      color: #b4bfc5;
+      line-height: 1.32;
+      word-break: keep-all;
+    }
+
+    .notice-text {
+      font-size: clamp(12px, 1.15vw, 15px);
+      font-weight: 700;
+      color: #ffffff;
+      line-height: 1.38;
       word-break: keep-all;
     }
 
@@ -508,7 +542,7 @@
           <div class="card-divider"></div>
           <div class="card-right">
             <span class="time-badge" contenteditable="true">20:00</span>
-            <div class="stream-title" contenteditable="true">종합 게임 스트리밍</div>
+            <div class="stream-title" contenteditable="true">종합 게임<br>스트리밍</div>
           </div>
         </div>
 
@@ -594,15 +628,21 @@
           </div>
         </div>
 
-        <!-- 공지 카드 -->
+        <!-- 강조된 NOTICE 카드 -->
         <div class="day-card notice-card">
           <div class="card-left">
+            <!-- 확성기 SVG 아이콘 -->
+            <svg class="notice-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M18 3.5V16.5L11 13H6C4.89543 13 4 12.1046 4 11V9C4 7.89543 4.89543 7 6 7H11L18 3.5Z" fill="#1EF29B" stroke="#1EF29B" stroke-width="1.8" stroke-linejoin="round"/>
+              <path d="M7.5 13L9 19.5H11.5L10 13" stroke="#1EF29B" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M20.5 7.5C21.3 8.5 21.3 11.5 20.5 12.5" stroke="#1EF29B" stroke-width="1.8" stroke-linecap="round"/>
+            </svg>
             <span class="notice-label">NOTICE</span>
           </div>
           <div class="card-divider"></div>
           <div class="card-right">
             <span class="time-badge" contenteditable="true">CHZZK</span>
-            <div class="stream-sub" style="color:#d5dfe4; font-weight:600;" contenteditable="true">
+            <div class="notice-text" contenteditable="true">
               생방송 알림 및<br>일정 변경은<br>치지직 공지 확인
             </div>
           </div>
