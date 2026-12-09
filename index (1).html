@@ -1,0 +1,669 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>팡덕이 방송 스케줄 | Weekly Broadcast Schedule</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet" />
+  <!-- 이미지 저장(PNG 다운로드)용 라이브러리 -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <style>
+    :root {
+      --bg-dark: #090e0e;
+      --bg-glow: #0d261f;
+      --card-bg: #13181b;
+      --card-border: #232d30;
+      --neon-mint: #1ef29b;
+      --neon-mint-dim: rgba(30, 242, 155, 0.25);
+      --off-red: #e04f5f;
+      --text-white: #ffffff;
+      --text-gray: #9aa5ab;
+      --text-dim: #6c767c;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: #050808;
+      color: var(--text-white);
+      font-family: 'Noto Sans KR', sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    /* 상단 컨트롤 바 (이미지 저장 시 제외됨) */
+    .control-bar {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: center;
+      background: #141a1d;
+      padding: 10px 18px;
+      border-radius: 999px;
+      border: 1px solid #263236;
+    }
+
+    .control-bar span {
+      font-size: 13px;
+      color: var(--text-gray);
+      margin-right: 6px;
+    }
+
+    .btn {
+      background: #1f292d;
+      color: #fff;
+      border: 1px solid #324147;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: 'Noto Sans KR', sans-serif;
+      transition: all 0.2s ease;
+    }
+
+    .btn:hover {
+      background: #2b383e;
+    }
+
+    .btn-primary {
+      background: var(--neon-mint);
+      color: #07130e;
+      border-color: var(--neon-mint);
+    }
+
+    .btn-primary:hover {
+      background: #48ffB3;
+      box-shadow: 0 0 14px var(--neon-mint-dim);
+    }
+
+    /* 16:9 메인 스케줄 캔버스 */
+    .canvas-wrapper {
+      width: 100%;
+      max-width: 1280px;
+      aspect-ratio: 16 / 9;
+      position: relative;
+      overflow: hidden;
+      border-radius: 16px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75);
+    }
+
+    #schedule-board {
+      width: 100%;
+      height: 100%;
+      background:
+        radial-gradient(circle at 22% 20%, rgba(20, 75, 58, 0.45) 0%, transparent 45%),
+        radial-gradient(circle at 82% 75%, rgba(16, 62, 48, 0.35) 0%, transparent 50%),
+        linear-gradient(135deg, #0b1111 0%, #070b0b 100%);
+      position: relative;
+      padding: 3.8% 4.8%;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      user-select: none;
+    }
+
+    /* 배경 그리드 패턴 */
+    #schedule-board::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(to right, rgba(30, 242, 155, 0.04) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(30, 242, 155, 0.04) 1px, transparent 1px);
+      background-size: 64px 64px;
+      pointer-events: none;
+    }
+
+    /* 장식용 도트 */
+    .deco-dots {
+      position: absolute;
+      display: flex;
+      gap: 6px;
+      opacity: 0.45;
+      pointer-events: none;
+    }
+    .deco-dots span {
+      width: 4px;
+      height: 4px;
+      background: var(--neon-mint);
+      border-radius: 1px;
+    }
+    .dots-top-right { top: 14%; right: 16%; }
+    .dots-bottom-left { bottom: 4.5%; left: 20%; }
+    .dots-mid-left { top: 53%; left: 3.2%; flex-direction: column; }
+
+    /* 헤더 영역 */
+    .header {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      position: relative;
+      z-index: 2;
+      margin-top: 0.5%;
+    }
+
+    .mascot-box {
+      width: clamp(72px, 8.5vw, 112px);
+      height: clamp(72px, 8.5vw, 112px);
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.5));
+    }
+
+    .mascot-box svg {
+      width: 100%;
+      height: 100%;
+    }
+
+    .title-area {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .main-title {
+      font-size: clamp(28px, 4.3vw, 56px);
+      font-weight: 900;
+      letter-spacing: -0.03em;
+      line-height: 1.1;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .main-title .white {
+      color: var(--text-white);
+    }
+
+    .main-title .mint {
+      color: var(--neon-mint);
+      text-shadow: 0 0 24px rgba(30, 242, 155, 0.45);
+    }
+
+    .sub-title-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .eng-sub {
+      font-family: 'Montserrat', sans-serif;
+      font-size: clamp(11px, 1.25vw, 16px);
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      color: #a3b1b8;
+    }
+
+    .week-range {
+      font-family: 'Montserrat', sans-serif;
+      font-size: clamp(12px, 1.35vw, 17px);
+      font-weight: 800;
+      color: var(--neon-mint);
+      letter-spacing: 0.04em;
+    }
+
+    .pill-badge {
+      font-size: clamp(10px, 1vw, 13px);
+      font-weight: 700;
+      color: #cfd8dc;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      padding: 3px 12px;
+      border-radius: 999px;
+    }
+
+    /* 4x2 카드 그리드 */
+    .grid-container {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      grid-template-rows: repeat(2, 1fr);
+      gap: clamp(10px, 1.4vw, 18px);
+      height: 73%;
+      position: relative;
+      z-index: 2;
+    }
+
+    .day-card {
+      background: linear-gradient(180deg, rgba(24, 30, 34, 0.92) 0%, rgba(16, 20, 23, 0.96) 100%);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      position: relative;
+      display: flex;
+      align-items: center;
+      padding: 0 7%;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.35);
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+
+    .day-card:hover {
+      border-color: rgba(30, 242, 155, 0.45);
+    }
+
+    /* 카드 상단 우측 네온 바 */
+    .day-card::before {
+      content: "";
+      position: absolute;
+      top: -1px;
+      right: 0;
+      width: 46%;
+      height: 4px;
+      background: var(--neon-mint);
+      border-top-right-radius: 12px;
+      box-shadow: 0 0 10px var(--neon-mint);
+    }
+
+    /* 카드 하단 좌측 네온 바 */
+    .day-card::after {
+      content: "";
+      position: absolute;
+      bottom: -1px;
+      left: 0;
+      width: 34%;
+      height: 4px;
+      background: var(--neon-mint);
+      border-bottom-left-radius: 12px;
+      box-shadow: 0 0 10px var(--neon-mint);
+    }
+
+    /* 공지 카드 전용 스타일 (네온 바 제거) */
+    .day-card.notice-card::before,
+    .day-card.notice-card::after {
+      display: none;
+    }
+
+    /* 카드 좌측: 요일 및 날짜 */
+    .card-left {
+      width: 34%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding-right: 4%;
+    }
+
+    .day-kor {
+      font-size: clamp(24px, 3.1vw, 40px);
+      font-weight: 900;
+      line-height: 1.05;
+      color: var(--text-white);
+    }
+
+    .day-eng {
+      font-family: 'Montserrat', sans-serif;
+      font-size: clamp(8px, 0.78vw, 10px);
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      color: var(--text-gray);
+      margin-top: 4px;
+    }
+
+    .day-date {
+      font-family: 'Montserrat', sans-serif;
+      font-size: clamp(11px, 1.15vw, 15px);
+      font-weight: 800;
+      color: var(--text-white);
+      margin-top: 3px;
+    }
+
+    .notice-label {
+      font-family: 'Montserrat', sans-serif;
+      font-size: clamp(13px, 1.45vw, 19px);
+      font-weight: 800;
+      color: var(--text-white);
+      letter-spacing: 0.04em;
+    }
+
+    /* 카드 중앙 세로 구분선 */
+    .card-divider {
+      width: 1px;
+      height: 58%;
+      background: rgba(255, 255, 255, 0.14);
+      margin: 0 6%;
+      flex-shrink: 0;
+    }
+
+    /* 카드 우측: 시간 배지 및 방송 제목 */
+    .card-right {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: center;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .time-badge {
+      font-family: 'Montserrat', sans-serif;
+      font-size: clamp(11px, 1.15vw, 15px);
+      font-weight: 800;
+      padding: 3px 11px;
+      border-radius: 6px;
+      background: var(--neon-mint);
+      color: #06130d;
+      line-height: 1.2;
+      cursor: pointer;
+    }
+
+    .time-badge.off {
+      background: rgba(224, 79, 95, 0.14);
+      color: var(--off-red);
+      border: 1px solid rgba(224, 79, 95, 0.55);
+    }
+
+    .stream-title {
+      font-size: clamp(13px, 1.35vw, 17px);
+      font-weight: 700;
+      color: var(--text-white);
+      line-height: 1.3;
+      word-break: keep-all;
+    }
+
+    .stream-sub {
+      font-size: clamp(10px, 0.95vw, 12.5px);
+      font-weight: 500;
+      color: var(--text-gray);
+      line-height: 1.35;
+      word-break: keep-all;
+    }
+
+    /* 직접 편집 가능 표시 */
+    [contenteditable="true"]:focus {
+      outline: 1px dashed var(--neon-mint);
+      background: rgba(30, 242, 155, 0.1);
+      border-radius: 4px;
+      padding: 0 4px;
+    }
+
+    /* 모바일 대응 */
+    @media (max-width: 768px) {
+      .canvas-wrapper {
+        aspect-ratio: auto;
+        height: auto;
+      }
+      #schedule-board {
+        padding: 24px 18px;
+        gap: 20px;
+      }
+      .grid-container {
+        grid-template-columns: 1fr;
+        grid-template-rows: auto;
+        height: auto;
+      }
+      .day-card {
+        padding: 18px 20px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 상단 편집/저장 도구 -->
+  <div class="control-bar" data-html2canvas-ignore="true">
+    <span>💡 텍스트를 클릭하면 내용을 바로 수정할 수 있습니다.</span>
+    <button class="btn" onclick="shiftWeek(-7)">◀ 이전 주</button>
+    <button class="btn" onclick="shiftWeek(7)">다음 주 ▶</button>
+    <button class="btn" onclick="resetSchedule()">초기화</button>
+    <button class="btn btn-primary" onclick="downloadImage()">PNG 이미지 저장</button>
+  </div>
+
+  <!-- 스케줄 보드 본문 -->
+  <div class="canvas-wrapper">
+    <div id="schedule-board">
+      <div class="deco-dots dots-top-right"><span></span><span></span><span></span><span></span></div>
+      <div class="deco-dots dots-bottom-left"><span></span><span></span><span></span><span></span></div>
+      <div class="deco-dots dots-mid-left"><span></span><span></span><span></span><span></span></div>
+
+      <!-- 상단 타이틀 영역 -->
+      <header class="header">
+        <div class="mascot-box">
+          <!-- 밀짚모자 쓴 핑크 오리 마스코트 SVG -->
+          <svg viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <!-- 몸통 -->
+            <path d="M35 76C25 78 22 92 28 102C34 111 54 113 73 108C92 103 102 89 98 76C95 66 86 64 81 67C79 59 73 54 66 53" fill="#F8B4C4" stroke="#4A2E35" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            <!-- 날개 -->
+            <path d="M62 77C68 74 79 76 82 83C85 90 74 96 63 94C57 93 56 80 62 77Z" fill="#F39AB0" stroke="#4A2E35" stroke-width="2.5" stroke-linecap="round"/>
+            <!-- 머리 -->
+            <circle cx="53" cy="50" r="23" fill="#F8B4C4" stroke="#4A2E35" stroke-width="3"/>
+            <!-- 볼터치 -->
+            <ellipse cx="38" cy="55" rx="4.5" ry="2.8" fill="#F07896" opacity="0.7"/>
+            <ellipse cx="66" cy="54" rx="4.5" ry="2.8" fill="#F07896" opacity="0.7"/>
+            <!-- 눈 -->
+            <circle cx="43" cy="47" r="3.2" fill="#2D1B20"/>
+            <circle cx="42" cy="46" r="1.1" fill="#FFFFFF"/>
+            <circle cx="61" cy="46" r="3.2" fill="#2D1B20"/>
+            <circle cx="60" cy="45" r="1.1" fill="#FFFFFF"/>
+            <!-- 부리 -->
+            <path d="M43 55C43 52 57 52 58 55C59 58 56 62 50 62C44 62 42 58 43 55Z" fill="#FFA938" stroke="#4A2E35" stroke-width="2.5"/>
+            <path d="M45 57.5C48 59 53 59 56 57.5" stroke="#4A2E35" stroke-width="2" stroke-linecap="round"/>
+            <!-- 밀짚모자 챙 -->
+            <ellipse cx="55" cy="31" rx="34" ry="9" transform="rotate(-8 55 31)" fill="#F5D372" stroke="#4A2E35" stroke-width="2.8"/>
+            <!-- 밀짚모자 윗부분 -->
+            <path d="M35 28C36 16 44 11 54 10C64 9 72 14 74 25" fill="#F5D372" stroke="#4A2E35" stroke-width="2.8" stroke-linecap="round"/>
+            <!-- 모자 리본 -->
+            <path d="M35 25C46 27 63 25 74 22" stroke="#E05A6D" stroke-width="4.5" stroke-linecap="round"/>
+          </svg>
+        </div>
+
+        <div class="title-area">
+          <h1 class="main-title">
+            <span class="white" contenteditable="true">팡덕이</span>
+            <span class="mint" contenteditable="true">방송 스케줄</span>
+          </h1>
+          <div class="sub-title-row">
+            <span class="eng-sub">WEEKLY BROADCAST SCHEDULE</span>
+            <span class="week-range" id="header-range" contenteditable="true">12.07 ~ 12.13</span>
+            <span class="pill-badge" contenteditable="true">이번 주 방송 일정</span>
+          </div>
+        </div>
+      </header>
+
+      <!-- 요일별 카드 그리드 -->
+      <main class="grid-container" id="card-grid">
+        <!-- 월요일 -->
+        <div class="day-card" data-day-offset="0">
+          <div class="card-left">
+            <span class="day-kor">월</span>
+            <span class="day-eng">MONDAY</span>
+            <span class="day-date" contenteditable="true">12.07</span>
+          </div>
+          <div class="card-divider"></div>
+          <div class="card-right">
+            <span class="time-badge" contenteditable="true" onclick="toggleOff(this)">20:00</span>
+            <div class="stream-title" contenteditable="true">정규 방송</div>
+            <div class="stream-sub" contenteditable="true">(배틀그라운드 &amp; 소통)</div>
+          </div>
+        </div>
+
+        <!-- 화요일 -->
+        <div class="day-card" data-day-offset="1">
+          <div class="card-left">
+            <span class="day-kor">화</span>
+            <span class="day-eng">TUESDAY</span>
+            <span class="day-date" contenteditable="true">12.08</span>
+          </div>
+          <div class="card-divider"></div>
+          <div class="card-right">
+            <span class="time-badge" contenteditable="true" onclick="toggleOff(this)">20:00</span>
+            <div class="stream-title" contenteditable="true">종합 게임 스트리밍</div>
+          </div>
+        </div>
+
+        <!-- 수요일 -->
+        <div class="day-card" data-day-offset="2">
+          <div class="card-left">
+            <span class="day-kor">수</span>
+            <span class="day-eng">WEDNESDAY</span>
+            <span class="day-date" contenteditable="true">12.09</span>
+          </div>
+          <div class="card-divider"></div>
+          <div class="card-right">
+            <span class="time-badge off" contenteditable="true" onclick="toggleOff(this)">OFF</span>
+            <div class="stream-title" contenteditable="true">휴방</div>
+            <div class="stream-sub" contenteditable="true">(정비 및 휴식)</div>
+          </div>
+        </div>
+
+        <!-- 목요일 -->
+        <div class="day-card" data-day-offset="3">
+          <div class="card-left">
+            <span class="day-kor">목</span>
+            <span class="day-eng">THURSDAY</span>
+            <span class="day-date" contenteditable="true">12.10</span>
+          </div>
+          <div class="card-divider"></div>
+          <div class="card-right">
+            <span class="time-badge" contenteditable="true" onclick="toggleOff(this)">20:00</span>
+            <div class="stream-title" contenteditable="true">정규 방송</div>
+            <div class="stream-sub" contenteditable="true">(신작 게임 탐방)</div>
+          </div>
+        </div>
+
+        <!-- 금요일 -->
+        <div class="day-card" data-day-offset="4">
+          <div class="card-left">
+            <span class="day-kor">금</span>
+            <span class="day-eng">FRIDAY</span>
+            <span class="day-date" contenteditable="true">12.11</span>
+          </div>
+          <div class="card-divider"></div>
+          <div class="card-right">
+            <span class="time-badge" contenteditable="true" onclick="toggleOff(this)">20:00</span>
+            <div class="stream-title" contenteditable="true">주말 전야<br>공포 게임 특집</div>
+          </div>
+        </div>
+
+        <!-- 토요일 -->
+        <div class="day-card" data-day-offset="5">
+          <div class="card-left">
+            <span class="day-kor">토</span>
+            <span class="day-eng">SATURDAY</span>
+            <span class="day-date" contenteditable="true">12.12</span>
+          </div>
+          <div class="card-divider"></div>
+          <div class="card-right">
+            <span class="time-badge" contenteditable="true" onclick="toggleOff(this)">19:00</span>
+            <div class="stream-title" contenteditable="true">시청자 참여 및<br>멀티플레이</div>
+          </div>
+        </div>
+
+        <!-- 일요일 -->
+        <div class="day-card" data-day-offset="6">
+          <div class="card-left">
+            <span class="day-kor">일</span>
+            <span class="day-eng">SUNDAY</span>
+            <span class="day-date" contenteditable="true">12.13</span>
+          </div>
+          <div class="card-divider"></div>
+          <div class="card-right">
+            <span class="time-badge" contenteditable="true" onclick="toggleOff(this)">19:00</span>
+            <div class="stream-title" contenteditable="true">주간 결산 &amp;<br>노가리 라디오</div>
+          </div>
+        </div>
+
+        <!-- 공지 카드 -->
+        <div class="day-card notice-card">
+          <div class="card-left">
+            <span class="notice-label">NOTICE</span>
+          </div>
+          <div class="card-divider"></div>
+          <div class="card-right">
+            <span class="time-badge" contenteditable="true">CHZZK</span>
+            <div class="stream-sub" style="color:#d5dfe4; font-weight:600;" contenteditable="true">
+              생방송 알림 및<br>일정 변경은<br>치지직 공지 확인
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    // 기준 시작 날짜 (2026년 12월 7일 월요일)
+    let baseDate = new Date(2026, 11, 7);
+
+    function formatMMDD(date) {
+      const m = String(date.getMonth() + 1).padStart(2, '0');
+      const d = String(date.getDate()).padStart(2, '0');
+      return `${m}.${d}`;
+    }
+
+    function updateDates() {
+      const cards = document.querySelectorAll('.day-card[data-day-offset]');
+      let startStr = '';
+      let endStr = '';
+
+      cards.forEach((card, idx) => {
+        const current = new Date(baseDate);
+        current.setDate(baseDate.getDate() + idx);
+        const formatted = formatMMDD(current);
+        card.querySelector('.day-date').textContent = formatted;
+        if (idx === 0) startStr = formatted;
+        if (idx === 6) endStr = formatted;
+      });
+
+      document.getElementById('header-range').textContent = `${startStr} ~ ${endStr}`;
+    }
+
+    // 이전 주 / 다음 주 날짜 자동 이동
+    function shiftWeek(days) {
+      baseDate.setDate(baseDate.getDate() + days);
+      updateDates();
+    }
+
+    // OFF 입력 시 빨간색 배지 자동 전환
+    document.querySelectorAll('.time-badge').forEach(badge => {
+      badge.addEventListener('input', () => {
+        if (badge.textContent.trim().toUpperCase() === 'OFF') {
+          badge.classList.add('off');
+        } else {
+          badge.classList.remove('off');
+        }
+      });
+    });
+
+    function toggleOff(el) {
+      // 텍스트 편집을 위해 포커스만 유지
+    }
+
+    function resetSchedule() {
+      if (confirm('초기 상태로 되돌리시겠습니까?')) {
+        location.reload();
+      }
+    }
+
+    // PNG 이미지 다운로드
+    function downloadImage() {
+      const board = document.getElementById('schedule-board');
+      html2canvas(board, {
+        scale: 2,
+        backgroundColor: '#090e0e',
+        useCORS: true
+      }).then(canvas => {
+        const link = document.createElement('a');
+        const range = document.getElementById('header-range').textContent.replace(/\s+/g, '');
+        link.download = `방송스케줄_${range}.png`;
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+      });
+    }
+  </script>
+</body>
+</html>
