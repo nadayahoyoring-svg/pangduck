@@ -6,7 +6,7 @@
   <title>팡덕이 방송 스케줄 | Weekly Broadcast Schedule</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800;900&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet" />
   <!-- 이미지 저장(PNG 다운로드)용 라이브러리 -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
   <style>
@@ -18,6 +18,7 @@
       --neon-mint: #1ef29b;
       --neon-mint-dim: rgba(30, 242, 155, 0.25);
       --off-red: #e04f5f;
+      --off-red-bright: #ff596c;
       --text-white: #ffffff;
       --text-gray: #9aa5ab;
       --text-dim: #6c767c;
@@ -85,7 +86,7 @@
     }
 
     .btn-primary:hover {
-      background: #48ffB3;
+      background: #48ffb3;
       box-shadow: 0 0 14px var(--neon-mint-dim);
     }
 
@@ -104,8 +105,8 @@
       width: 100%;
       height: 100%;
       background:
-        radial-gradient(circle at 22% 20%, rgba(20, 75, 58, 0.45) 0%, transparent 45%),
-        radial-gradient(circle at 82% 75%, rgba(16, 62, 48, 0.35) 0%, transparent 50%),
+        radial-gradient(circle at 22% 20%, rgba(20, 75, 58, 0.34) 0%, transparent 48%),
+        radial-gradient(circle at 82% 75%, rgba(16, 62, 48, 0.26) 0%, transparent 52%),
         linear-gradient(135deg, #0b1111 0%, #070b0b 100%);
       position: relative;
       padding: 3.8% 4.8%;
@@ -114,36 +115,6 @@
       justify-content: space-between;
       user-select: none;
     }
-
-    /* 배경 그리드 패턴 */
-    #schedule-board::before {
-      content: "";
-      position: absolute;
-      inset: 0;
-      background-image:
-        linear-gradient(to right, rgba(30, 242, 155, 0.04) 1px, transparent 1px),
-        linear-gradient(to bottom, rgba(30, 242, 155, 0.04) 1px, transparent 1px);
-      background-size: 64px 64px;
-      pointer-events: none;
-    }
-
-    /* 장식용 도트 */
-    .deco-dots {
-      position: absolute;
-      display: flex;
-      gap: 6px;
-      opacity: 0.45;
-      pointer-events: none;
-    }
-    .deco-dots span {
-      width: 4px;
-      height: 4px;
-      background: var(--neon-mint);
-      border-radius: 1px;
-    }
-    .dots-top-right { top: 14%; right: 16%; }
-    .dots-bottom-left { bottom: 4.5%; left: 20%; }
-    .dots-mid-left { top: 53%; left: 3.2%; flex-direction: column; }
 
     /* 헤더 영역 */
     .header {
@@ -156,13 +127,13 @@
     }
 
     .mascot-box {
-      width: clamp(72px, 8.5vw, 112px);
-      height: clamp(72px, 8.5vw, 112px);
+      width: clamp(76px, 9vw, 118px);
+      height: clamp(76px, 9vw, 118px);
       flex-shrink: 0;
       display: flex;
       align-items: center;
       justify-content: center;
-      filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.5));
+      filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.55));
     }
 
     .mascot-box svg {
@@ -192,7 +163,7 @@
 
     .main-title .mint {
       color: var(--neon-mint);
-      text-shadow: 0 0 24px rgba(30, 242, 155, 0.45);
+      text-shadow: 0 0 20px rgba(30, 242, 155, 0.35);
     }
 
     .sub-title-row {
@@ -248,43 +219,74 @@
       align-items: center;
       padding: 0 7%;
       box-shadow: 0 10px 25px rgba(0, 0, 0, 0.35);
-      transition: transform 0.2s ease, border-color 0.2s ease;
+      overflow: hidden;
+      transition: transform 0.2s ease, border-color 0.2s ease, background 0.2s ease;
     }
 
     .day-card:hover {
-      border-color: rgba(30, 242, 155, 0.45);
+      border-color: rgba(30, 242, 155, 0.35);
     }
 
-    /* 카드 상단 우측 네온 바 */
-    .day-card::before {
-      content: "";
-      position: absolute;
-      top: -1px;
-      right: 0;
-      width: 46%;
-      height: 4px;
-      background: var(--neon-mint);
-      border-top-right-radius: 12px;
-      box-shadow: 0 0 10px var(--neon-mint);
+    /* 휴방일(OFF) 카드 강조 디자인 */
+    .day-card.is-off {
+      background:
+        repeating-linear-gradient(
+          -45deg,
+          rgba(224, 79, 95, 0.09) 0px,
+          rgba(224, 79, 95, 0.09) 10px,
+          rgba(20, 16, 20, 0.95) 10px,
+          rgba(20, 16, 20, 0.95) 20px
+        );
+      border-color: rgba(224, 79, 95, 0.55);
+      box-shadow: 0 10px 25px rgba(224, 79, 95, 0.14);
     }
 
-    /* 카드 하단 좌측 네온 바 */
-    .day-card::after {
-      content: "";
-      position: absolute;
-      bottom: -1px;
-      left: 0;
-      width: 34%;
-      height: 4px;
-      background: var(--neon-mint);
-      border-bottom-left-radius: 12px;
-      box-shadow: 0 0 10px var(--neon-mint);
+    .day-card.is-off .day-kor {
+      color: var(--off-red-bright);
     }
 
-    /* 공지 카드 전용 스타일 (네온 바 제거) */
-    .day-card.notice-card::before,
-    .day-card.notice-card::after {
+    .day-card.is-off .card-divider {
+      background: rgba(224, 79, 95, 0.28);
+    }
+
+    /* Zzz 수면 이모티콘 (휴방 카드 전용) */
+    .zzz-deco {
       display: none;
+      position: absolute;
+      top: 14%;
+      right: 11%;
+      font-family: 'Montserrat', sans-serif;
+      font-weight: 900;
+      font-style: italic;
+      color: rgba(255, 118, 134, 0.55);
+      font-size: clamp(12px, 1.25vw, 16px);
+      letter-spacing: 2px;
+      pointer-events: none;
+    }
+
+    .day-card.is-off .zzz-deco {
+      display: block;
+    }
+
+    /* 우측 하단 REST / OFF 대각선 리본 (휴방 카드 전용) */
+    .off-ribbon {
+      display: none;
+      position: absolute;
+      bottom: 10px;
+      right: -28px;
+      background: rgba(224, 79, 95, 0.85);
+      color: #16090b;
+      font-family: 'Montserrat', sans-serif;
+      font-size: clamp(8px, 0.72vw, 10px);
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      padding: 2px 30px;
+      transform: rotate(-22deg);
+      pointer-events: none;
+    }
+
+    .day-card.is-off .off-ribbon {
+      display: block;
     }
 
     /* 카드 좌측: 요일 및 날짜 */
@@ -296,6 +298,8 @@
       justify-content: center;
       text-align: center;
       padding-right: 4%;
+      position: relative;
+      z-index: 1;
     }
 
     .day-kor {
@@ -303,6 +307,7 @@
       font-weight: 900;
       line-height: 1.05;
       color: var(--text-white);
+      transition: color 0.2s ease;
     }
 
     .day-eng {
@@ -334,9 +339,11 @@
     .card-divider {
       width: 1px;
       height: 58%;
-      background: rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.12);
       margin: 0 6%;
       flex-shrink: 0;
+      position: relative;
+      z-index: 1;
     }
 
     /* 카드 우측: 시간 배지 및 방송 제목 */
@@ -348,6 +355,8 @@
       justify-content: center;
       gap: 6px;
       min-width: 0;
+      position: relative;
+      z-index: 1;
     }
 
     .time-badge {
@@ -363,9 +372,9 @@
     }
 
     .time-badge.off {
-      background: rgba(224, 79, 95, 0.14);
-      color: var(--off-red);
-      border: 1px solid rgba(224, 79, 95, 0.55);
+      background: var(--off-red-bright);
+      color: #ffffff;
+      border: none;
     }
 
     .stream-title {
@@ -417,7 +426,7 @@
 
   <!-- 상단 편집/저장 도구 -->
   <div class="control-bar" data-html2canvas-ignore="true">
-    <span>💡 텍스트를 클릭하면 내용을 바로 수정할 수 있습니다.</span>
+    <span>💡 텍스트 클릭 수정 가능 · 시간에 <b>OFF</b> 입력 시 휴방 카드 자동 변환</span>
     <button class="btn" onclick="shiftWeek(-7)">◀ 이전 주</button>
     <button class="btn" onclick="shiftWeek(7)">다음 주 ▶</button>
     <button class="btn" onclick="resetSchedule()">초기화</button>
@@ -427,38 +436,31 @@
   <!-- 스케줄 보드 본문 -->
   <div class="canvas-wrapper">
     <div id="schedule-board">
-      <div class="deco-dots dots-top-right"><span></span><span></span><span></span><span></span></div>
-      <div class="deco-dots dots-bottom-left"><span></span><span></span><span></span><span></span></div>
-      <div class="deco-dots dots-mid-left"><span></span><span></span><span></span><span></span></div>
-
       <!-- 상단 타이틀 영역 -->
       <header class="header">
         <div class="mascot-box">
-          <!-- 밀짚모자 쓴 핑크 오리 마스코트 SVG -->
+          <!-- 심플 B급 감성 밀짚모자 핑크 오리 마스코트 SVG -->
           <svg viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
             <!-- 몸통 -->
-            <path d="M35 76C25 78 22 92 28 102C34 111 54 113 73 108C92 103 102 89 98 76C95 66 86 64 81 67C79 59 73 54 66 53" fill="#F8B4C4" stroke="#4A2E35" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-            <!-- 날개 -->
-            <path d="M62 77C68 74 79 76 82 83C85 90 74 96 63 94C57 93 56 80 62 77Z" fill="#F39AB0" stroke="#4A2E35" stroke-width="2.5" stroke-linecap="round"/>
+            <path d="M36 74C23 76 19 92 26 103C33 113 55 115 76 109C97 103 107 88 102 74C99 64 90 63 85 67C83 58 77 53 69 52" fill="#F9B7C7" stroke="#241518" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+            <!-- 엉성한 날개 -->
+            <path d="M65 78C72 74 84 77 86 84C88 91 76 97 65 94C59 92 59 81 65 78Z" fill="#F397AE" stroke="#241518" stroke-width="3" stroke-linecap="round"/>
             <!-- 머리 -->
-            <circle cx="53" cy="50" r="23" fill="#F8B4C4" stroke="#4A2E35" stroke-width="3"/>
-            <!-- 볼터치 -->
-            <ellipse cx="38" cy="55" rx="4.5" ry="2.8" fill="#F07896" opacity="0.7"/>
-            <ellipse cx="66" cy="54" rx="4.5" ry="2.8" fill="#F07896" opacity="0.7"/>
-            <!-- 눈 -->
-            <circle cx="43" cy="47" r="3.2" fill="#2D1B20"/>
-            <circle cx="42" cy="46" r="1.1" fill="#FFFFFF"/>
-            <circle cx="61" cy="46" r="3.2" fill="#2D1B20"/>
-            <circle cx="60" cy="45" r="1.1" fill="#FFFFFF"/>
-            <!-- 부리 -->
-            <path d="M43 55C43 52 57 52 58 55C59 58 56 62 50 62C44 62 42 58 43 55Z" fill="#FFA938" stroke="#4A2E35" stroke-width="2.5"/>
-            <path d="M45 57.5C48 59 53 59 56 57.5" stroke="#4A2E35" stroke-width="2" stroke-linecap="round"/>
+            <circle cx="53" cy="50" r="24" fill="#F9B7C7" stroke="#241518" stroke-width="3.6"/>
+            <!-- B급 짝짝이 멍한 흰자위 눈 -->
+            <circle cx="40" cy="46" r="6.8" fill="#FFFFFF" stroke="#241518" stroke-width="2.8"/>
+            <circle cx="38.5" cy="46.5" r="2.3" fill="#241518"/>
+            <circle cx="62" cy="45" r="5.6" fill="#FFFFFF" stroke="#241518" stroke-width="2.8"/>
+            <circle cx="63.5" cy="44.5" r="2" fill="#241518"/>
+            <!-- 삐뚤어진 오리 부리 -->
+            <path d="M34 56C34 52 54 51 57 55C60 59 54 64 44 64C35 64 34 60 34 56Z" fill="#FF9F2E" stroke="#241518" stroke-width="3" stroke-linejoin="round"/>
+            <path d="M36 58.5C42 60.5 49 60 55 57.5" stroke="#241518" stroke-width="2.4" stroke-linecap="round"/>
             <!-- 밀짚모자 챙 -->
-            <ellipse cx="55" cy="31" rx="34" ry="9" transform="rotate(-8 55 31)" fill="#F5D372" stroke="#4A2E35" stroke-width="2.8"/>
+            <ellipse cx="55" cy="29" rx="36" ry="9.5" transform="rotate(-7 55 29)" fill="#F7D56E" stroke="#241518" stroke-width="3.4"/>
             <!-- 밀짚모자 윗부분 -->
-            <path d="M35 28C36 16 44 11 54 10C64 9 72 14 74 25" fill="#F5D372" stroke="#4A2E35" stroke-width="2.8" stroke-linecap="round"/>
-            <!-- 모자 리본 -->
-            <path d="M35 25C46 27 63 25 74 22" stroke="#E05A6D" stroke-width="4.5" stroke-linecap="round"/>
+            <path d="M34 26C35 13 44 8 54 7C64 6 73 11 75 23" fill="#F7D56E" stroke="#241518" stroke-width="3.4" stroke-linecap="round"/>
+            <!-- 모자 빨간 리본 -->
+            <path d="M34 23C46 25 64 23 75 20" stroke="#E64C62" stroke-width="5" stroke-linecap="round"/>
           </svg>
         </div>
 
@@ -479,6 +481,8 @@
       <main class="grid-container" id="card-grid">
         <!-- 월요일 -->
         <div class="day-card" data-day-offset="0">
+          <span class="zzz-deco">Zzz</span>
+          <span class="off-ribbon">REST / OFF</span>
           <div class="card-left">
             <span class="day-kor">월</span>
             <span class="day-eng">MONDAY</span>
@@ -486,7 +490,7 @@
           </div>
           <div class="card-divider"></div>
           <div class="card-right">
-            <span class="time-badge" contenteditable="true" onclick="toggleOff(this)">20:00</span>
+            <span class="time-badge" contenteditable="true">20:00</span>
             <div class="stream-title" contenteditable="true">정규 방송</div>
             <div class="stream-sub" contenteditable="true">(배틀그라운드 &amp; 소통)</div>
           </div>
@@ -494,6 +498,8 @@
 
         <!-- 화요일 -->
         <div class="day-card" data-day-offset="1">
+          <span class="zzz-deco">Zzz</span>
+          <span class="off-ribbon">REST / OFF</span>
           <div class="card-left">
             <span class="day-kor">화</span>
             <span class="day-eng">TUESDAY</span>
@@ -501,13 +507,15 @@
           </div>
           <div class="card-divider"></div>
           <div class="card-right">
-            <span class="time-badge" contenteditable="true" onclick="toggleOff(this)">20:00</span>
+            <span class="time-badge" contenteditable="true">20:00</span>
             <div class="stream-title" contenteditable="true">종합 게임 스트리밍</div>
           </div>
         </div>
 
-        <!-- 수요일 -->
-        <div class="day-card" data-day-offset="2">
+        <!-- 수요일 (휴방) -->
+        <div class="day-card is-off" data-day-offset="2">
+          <span class="zzz-deco">Zzz</span>
+          <span class="off-ribbon">REST / OFF</span>
           <div class="card-left">
             <span class="day-kor">수</span>
             <span class="day-eng">WEDNESDAY</span>
@@ -515,7 +523,7 @@
           </div>
           <div class="card-divider"></div>
           <div class="card-right">
-            <span class="time-badge off" contenteditable="true" onclick="toggleOff(this)">OFF</span>
+            <span class="time-badge off" contenteditable="true">OFF</span>
             <div class="stream-title" contenteditable="true">휴방</div>
             <div class="stream-sub" contenteditable="true">(정비 및 휴식)</div>
           </div>
@@ -523,6 +531,8 @@
 
         <!-- 목요일 -->
         <div class="day-card" data-day-offset="3">
+          <span class="zzz-deco">Zzz</span>
+          <span class="off-ribbon">REST / OFF</span>
           <div class="card-left">
             <span class="day-kor">목</span>
             <span class="day-eng">THURSDAY</span>
@@ -530,7 +540,7 @@
           </div>
           <div class="card-divider"></div>
           <div class="card-right">
-            <span class="time-badge" contenteditable="true" onclick="toggleOff(this)">20:00</span>
+            <span class="time-badge" contenteditable="true">20:00</span>
             <div class="stream-title" contenteditable="true">정규 방송</div>
             <div class="stream-sub" contenteditable="true">(신작 게임 탐방)</div>
           </div>
@@ -538,6 +548,8 @@
 
         <!-- 금요일 -->
         <div class="day-card" data-day-offset="4">
+          <span class="zzz-deco">Zzz</span>
+          <span class="off-ribbon">REST / OFF</span>
           <div class="card-left">
             <span class="day-kor">금</span>
             <span class="day-eng">FRIDAY</span>
@@ -545,13 +557,15 @@
           </div>
           <div class="card-divider"></div>
           <div class="card-right">
-            <span class="time-badge" contenteditable="true" onclick="toggleOff(this)">20:00</span>
+            <span class="time-badge" contenteditable="true">20:00</span>
             <div class="stream-title" contenteditable="true">주말 전야<br>공포 게임 특집</div>
           </div>
         </div>
 
         <!-- 토요일 -->
         <div class="day-card" data-day-offset="5">
+          <span class="zzz-deco">Zzz</span>
+          <span class="off-ribbon">REST / OFF</span>
           <div class="card-left">
             <span class="day-kor">토</span>
             <span class="day-eng">SATURDAY</span>
@@ -559,13 +573,15 @@
           </div>
           <div class="card-divider"></div>
           <div class="card-right">
-            <span class="time-badge" contenteditable="true" onclick="toggleOff(this)">19:00</span>
+            <span class="time-badge" contenteditable="true">19:00</span>
             <div class="stream-title" contenteditable="true">시청자 참여 및<br>멀티플레이</div>
           </div>
         </div>
 
         <!-- 일요일 -->
         <div class="day-card" data-day-offset="6">
+          <span class="zzz-deco">Zzz</span>
+          <span class="off-ribbon">REST / OFF</span>
           <div class="card-left">
             <span class="day-kor">일</span>
             <span class="day-eng">SUNDAY</span>
@@ -573,7 +589,7 @@
           </div>
           <div class="card-divider"></div>
           <div class="card-right">
-            <span class="time-badge" contenteditable="true" onclick="toggleOff(this)">19:00</span>
+            <span class="time-badge" contenteditable="true">19:00</span>
             <div class="stream-title" contenteditable="true">주간 결산 &amp;<br>노가리 라디오</div>
           </div>
         </div>
@@ -628,20 +644,19 @@
       updateDates();
     }
 
-    // OFF 입력 시 빨간색 배지 자동 전환
+    // OFF 입력 시 빨간 휴방 테마(빗금 배경, Zzz, REST/OFF 리본) 자동 전환
     document.querySelectorAll('.time-badge').forEach(badge => {
       badge.addEventListener('input', () => {
+        const card = badge.closest('.day-card');
         if (badge.textContent.trim().toUpperCase() === 'OFF') {
           badge.classList.add('off');
+          if (card) card.classList.add('is-off');
         } else {
           badge.classList.remove('off');
+          if (card) card.classList.remove('is-off');
         }
       });
     });
-
-    function toggleOff(el) {
-      // 텍스트 편집을 위해 포커스만 유지
-    }
 
     function resetSchedule() {
       if (confirm('초기 상태로 되돌리시겠습니까?')) {
